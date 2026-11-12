@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ case.title }}</h1>
+<p>{{ case.organisation }} | {{ case.get_category_display }} | {{ case.get_severity_display }} | {{ case.get_status_display }}</p>
+<p>Owner: {{ case.owner|default:"Unassigned" }}</p>
+<p style="white-space:pre-wrap">{{ case.description }}</p>
+<p><a href="{% url 'case-list' %}">Back</a></p>
+{% endblock %}

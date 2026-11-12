@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Cases</h1>
+{% if can_create %}<p><a href="{% url 'case-create' %}">New case</a></p>{% endif %}
+<table>
+  <tr><th>Title</th><th>Organisation</th><th>Severity</th><th>Status</th><th>Owner</th></tr>
+  {% for case in cases %}
+  <tr>
+    <td><a href="{% url 'case-detail' case.pk %}">{{ case.title }}</a></td>
+    <td>{{ case.organisation }}</td><td>{{ case.get_severity_display }}</td>
+    <td>{{ case.get_status_display }}</td><td>{{ case.owner|default:"Unassigned" }}</td>
+  </tr>
+  {% empty %}<tr><td colspan="5">No cases.</td></tr>{% endfor %}
+</table>
+{% endblock %}
