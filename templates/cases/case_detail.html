@@ -4,5 +4,56 @@
 <p>{{ case.organisation }} | {{ case.get_category_display }} | {{ case.get_severity_display }} | {{ case.get_status_display }}</p>
 <p>Owner: {{ case.owner|default:"Unassigned" }}</p>
 <p style="white-space:pre-wrap">{{ case.description }}</p>
+
+{% if can_manage %}
+<section>
+  <h2>Manage case</h2>
+  <form method="post" action="{% url 'case-manage' case.pk %}">{% csrf_token %}
+    {{ manage_form.as_p }}
+    <button type="submit">Save</button>
+  </form>
+</section>
+{% endif %}
+
+<section>
+  <h2>Remediation actions</h2>
+  <table>
+    {% for item in remediations %}
+    <tr>
+      <td>{{ item.title }}<br><small style="white-space:pre-wrap">{{ item.description }}</small></td>
+      <td>{{ item.get_status_display }}</td>
+      <td>{% if can_contribute %}
+        <form method="post" action="{% url 'remediation-status' case.pk item.pk %}">{% csrf_token %}
+          {{ status_form.status }} <button type="submit">Update</button>
+        </form>{% endif %}</td>
+    </tr>
+    {% empty %}<tr><td>None yet.</td></tr>{% endfor %}
+  </table>
+  {% if can_contribute %}
+  <h3>Add remediation action</h3>
+  <form method="post" action="{% url 'remediation-add' case.pk %}">{% csrf_token %}
+    {{ remediation_form.as_p }}
+    <button type="submit">Add</button>
+  </form>
+  {% endif %}
+</section>
+
+{% if show_notes %}
+<section>
+  <h2>Investigation notes (internal)</h2>
+  {% for note in notes %}
+    <p><strong>{{ note.author.username }}</strong> <small>{{ note.created_at|date:"Y-m-d H:i" }}</small><br>
+    <span style="white-space:pre-wrap">{{ note.body }}</span></p>
+  {% empty %}<p>No notes yet.</p>{% endfor %}
+  {% if can_contribute %}
+  <form method="post" action="{% url 'note-add' case.pk %}">{% csrf_token %}
+    {{ note_form.as_p }}
+    <button type="submit">Add note</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if case.status == "closed" %}<p><em>This case is closed.</em></p>{% endif %}
 <p><a href="{% url 'case-list' %}">Back</a></p>
 {% endblock %}

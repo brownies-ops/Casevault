@@ -1,9 +1,14 @@
 """
 THE central authorisation layer for cases. Default deny.
 
-Rule: views must NEVER query Case.objects directly. They call these helpers,
-so every read is scoped by role and organisation in one auditable place.
-tests/test_tenant_isolation.py enforces this rule.
+Rules:
+1. Views must NEVER query Case/Note/RemediationAction through `.objects` directly.
+   Cases come from the helpers below; notes and remediation actions are reached
+   only through an already-scoped case (case.notes, case.remediation_actions).
+2. Out-of-scope objects return 404, never 403, so existence is not leaked.
+3. Role-based action checks (can_*) are separate from scoping and are enforced
+   server-side on every state-changing request.
+tests/ enforces rule 1 structurally.
 """
 from django.shortcuts import get_object_or_404
 
@@ -12,11 +17,15 @@ from accounts.models import Role
 from .models import Case
 
 
+def _active(user):
+    return getattr(user, "is_authenticated", False) and user.is_active
+
+
 def cases_for_user(user):
     """Return ONLY the cases this user may see. Unknown/unauthenticated -> nothing."""
-    if not getattr(user, "is_authenticated", False) or not user.is_active:
+    if not _active(user):
         return Case.objects.none()
-    # Note: is_superuser is deliberately ignored. Access comes from role only.
+    # is_superuser is deliberately ignored. Access comes from role only.
     if user.role == Role.CLIENT:
         if user.organisation_id is None:
             return Case.objects.none()
@@ -26,18 +35,36 @@ def cases_for_user(user):
     if user.role == Role.MANAGER:
         return Case.objects.all()
     # Auditor (and anything unrecognised): no case content.
-    # Decision to revisit: whether auditors get a metadata-only view.
     return Case.objects.none()
 
 
 def get_case_for_user(user, case_id):
-    """Fetch one case in scope, else 404 (never 403, so existence isn't leaked)."""
+    """Fetch one case in scope, else 404."""
     return get_object_or_404(cases_for_user(user), pk=case_id)
 
 
 def can_create_case(user):
-    if not getattr(user, "is_authenticated", False) or not user.is_active:
+    if not _active(user):
         return False
     if user.role == Role.CLIENT:
         return user.organisation_id is not None
     return user.role == Role.MANAGER
+
+
+def can_view_notes(user):
+    """Investigation notes are internal: analysts and managers only (see ADR 0003)."""
+    return _active(user) and user.role in (Role.ANALYST, Role.MANAGER)
+
+
+def can_contribute(user, case):
+    """Add notes / remediation actions and update remediation status."""
+    if not _active(user):
+        return False
+    if user.role == Role.MANAGER:
+        return True
+    return user.role == Role.ANALYST and case.owner_id == user.pk  # assigned analyst only
+
+
+def can_manage_case(user):
+    """Assign an owner and change case status."""
+    return _active(user) and user.role == Role.MANAGER

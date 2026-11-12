@@ -6,4 +6,8 @@ urlpatterns = [
     path("", views.case_list, name="case-list"),
     path("cases/new/", views.case_create, name="case-create"),
     path("cases/<uuid:pk>/", views.case_detail, name="case-detail"),
+    path("cases/<uuid:pk>/manage/", views.case_manage, name="case-manage"),
+    path("cases/<uuid:pk>/notes/add/", views.note_add, name="note-add"),
+    path("cases/<uuid:pk>/remediation/add/", views.remediation_add, name="remediation-add"),
+    path("cases/<uuid:pk>/remediation/<int:rid>/status/", views.remediation_status, name="remediation-status"),
 ]

@@ -5,7 +5,9 @@
   <title>CaseVault</title>
   <style>body{font-family:system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem}
   nav{display:flex;gap:1rem;align-items:center;margin-bottom:1.5rem}
-  table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ccc;padding:.4rem;text-align:left}</style>
+  table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ccc;padding:.4rem;text-align:left}
+  .msg{padding:.5rem .8rem;margin:.5rem 0;border-radius:4px;background:#eef}.msg.error{background:#fee}
+  section{margin-top:1.5rem}</style>
 </head>
 <body>
 <nav>
@@ -16,6 +18,7 @@
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Log out</button></form>
   {% endif %}
 </nav>
+{% for message in messages %}<div class="msg {{ message.tags }}">{{ message }}</div>{% endfor %}
 {% block content %}{% endblock %}
 </body>
 </html>
