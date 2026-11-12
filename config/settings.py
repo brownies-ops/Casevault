@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "accounts",
     "cases",
+    "audit",
 ]
 
 MIDDLEWARE = [
@@ -82,6 +83,13 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+# Login abuse controls (see docs/decisions/0002-login-throttling.md)
+LOGIN_THROTTLE = {
+    "WINDOW_SECONDS": 15 * 60,
+    "MAX_PER_IP_AND_USERNAME": 5,   # slows password guessing against one account from one place
+    "MAX_PER_IP": 20,               # slows enumeration / spraying from one place
+    "MAX_PER_USERNAME": 30,         # slows distributed guessing against one account
+}
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "case-list"
 LOGOUT_REDIRECT_URL = "login"

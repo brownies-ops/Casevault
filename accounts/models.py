@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils import timezone
 
 
 class Organisation(models.Model):
@@ -29,3 +30,14 @@ class User(AbstractUser):
 
     def __str__(self):
         return f"{self.username} ({self.role})"
+
+
+class LoginFailure(models.Model):
+    """
+    One failed sign-in attempt, used only for throttling.
+    The username is stored as a keyed hash, never raw: people sometimes type their
+    password into the username box, and we must not persist that.
+    """
+    ip_address = models.GenericIPAddressField(null=True, blank=True, db_index=True)
+    username_hash = models.CharField(max_length=64, db_index=True)
+    timestamp = models.DateTimeField(default=timezone.now, db_index=True)
