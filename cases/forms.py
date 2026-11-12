@@ -62,3 +62,7 @@ class RemediationStatusForm(forms.ModelForm):
     class Meta:
         model = RemediationAction
         fields = ["status"]
+
+
+class EvidenceUploadForm(forms.Form):
+    file = forms.FileField()  # rejects missing and empty files; real checks are in cases/evidence.py

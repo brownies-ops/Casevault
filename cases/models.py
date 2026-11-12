@@ -74,3 +74,21 @@ class RemediationAction(models.Model):
 
     class Meta:
         ordering = ["created_at"]
+
+
+class Evidence(models.Model):
+    """
+    Metadata for an encrypted evidence file. The file lives outside the web root, under a
+    server-generated name; its path is derived from ids, never stored from user input.
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    case = models.ForeignKey(Case, on_delete=models.PROTECT, related_name="evidence_items")
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    original_name = models.CharField(max_length=150)  # display only
+    content_type = models.CharField(max_length=100)   # from our allowlist, not the client
+    size = models.PositiveIntegerField()               # plaintext bytes
+    sha256 = models.CharField(max_length=64)           # of the plaintext
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]

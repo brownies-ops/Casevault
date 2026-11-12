@@ -29,3 +29,9 @@ def world(db):
     w.case_a = case("Acme case", acme, w.analyst1, w.client_a)
     w.case_b = case("Globex case", globex, w.analyst2, w.client_b)
     return w
+
+
+@pytest.fixture(autouse=True)
+def evidence_root(settings, tmp_path):
+    """Every test gets a throwaway evidence directory."""
+    settings.EVIDENCE_ROOT = tmp_path / "evidence_store"

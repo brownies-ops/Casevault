@@ -1,18 +1,22 @@
+import io
+
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.http import Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import Role
 from audit.actions import Action
 from audit.services import record
 
-from .access import (can_contribute, can_create_case, can_manage_case, can_view_notes,
-                     cases_for_user, get_case_for_user)
-from .forms import (CaseForm, ManageCaseForm, ManagerCaseForm, NoteForm, RemediationForm,
-                    RemediationStatusForm)
+from .access import (can_access_evidence, can_contribute, can_create_case, can_manage_case,
+                     can_view_notes, cases_for_user, get_case_for_user)
+from .forms import (CaseForm, EvidenceUploadForm, ManageCaseForm, ManagerCaseForm, NoteForm,
+                    RemediationForm, RemediationStatusForm)
+from . import evidence as evidence_service
 from .models import Case
 
 
@@ -50,6 +54,7 @@ def case_detail(request, pk):
     show_notes = can_view_notes(user)
     contribute = can_contribute(user, case) and case.status != Case.Status.CLOSED
     manage = can_manage_case(user)
+    can_evidence = can_access_evidence(user, case)
     ctx = {
         "case": case,
         "remediations": case.remediation_actions.all(),
@@ -61,6 +66,10 @@ def case_detail(request, pk):
         "remediation_form": RemediationForm(),
         "status_form": RemediationStatusForm(),
         "manage_form": ManageCaseForm(instance=case) if manage else None,
+        "can_evidence": can_evidence,
+        "can_upload": can_evidence and case.status != Case.Status.CLOSED,
+        "evidence": case.evidence_items.select_related("uploaded_by") if can_evidence else [],
+        "upload_form": EvidenceUploadForm(),
     }
     return render(request, "cases/case_detail.html", ctx)
 
@@ -169,3 +178,59 @@ def remediation_status(request, pk, rid):
     else:
         messages.error(request, "Status not changed.")
     return _back(case)
+
+
+@login_required
+@require_POST
+def evidence_upload(request, pk):
+    case = _scoped_case(request, pk)
+    user = request.user
+    if not can_access_evidence(user, case):
+        raise PermissionDenied
+    if _closed(request, case):
+        return _back(case)
+    if evidence_service.too_many_attempts(user):
+        record(Action.EVIDENCE_RATE_LIMITED, request=request, actor=user, target=case)
+        resp = HttpResponse("Too many upload attempts. Please try again later.", status=429, content_type="text/plain")
+        resp["Retry-After"] = str(settings.UPLOAD_RATE["WINDOW_SECONDS"])
+        return resp
+    form = EvidenceUploadForm(request.POST, request.FILES)
+    try:
+        if not form.is_valid():
+            raise evidence_service.EvidenceRejected("form_invalid", "Please choose a non-empty file.")
+        validated = evidence_service.validate_upload(form.cleaned_data["file"], case)
+        item = evidence_service.save_evidence(case, user, validated)
+    except evidence_service.EvidenceRejected as exc:
+        # Neither the filename nor the content is logged: only the reason and safe metadata.
+        record(Action.EVIDENCE_REJECTED, request=request, actor=user, target=case,
+               detail={"reason": exc.code, **exc.detail})
+        messages.error(request, exc.user_message)
+        return _back(case)
+    record(Action.EVIDENCE_UPLOADED, request=request, actor=user, target=case,
+           detail={"evidence_id": str(item.pk), "size": item.size, "sha256": item.sha256})
+    messages.success(request, "Evidence uploaded.")
+    return _back(case)
+
+
+@login_required
+@require_GET
+def evidence_download(request, pk, eid):
+    case = _scoped_case(request, pk)
+    if not can_access_evidence(request.user, case):
+        raise PermissionDenied
+    # Fetched THROUGH the scoped case: an evidence id from another case is a 404.
+    item = get_object_or_404(case.evidence_items, pk=eid)
+    try:
+        data = evidence_service.load_evidence(item)
+    except evidence_service.EvidenceIntegrityError as exc:
+        record(Action.EVIDENCE_INTEGRITY_FAILURE, request=request, actor=request.user, target=case,
+               detail={"evidence_id": str(item.pk), "reason": str(exc)})
+        return HttpResponse("This file cannot be retrieved right now.", status=500, content_type="text/plain")
+    record(Action.EVIDENCE_DOWNLOADED, request=request, actor=request.user, target=case,
+           detail={"evidence_id": str(item.pk)})
+    resp = FileResponse(io.BytesIO(data), as_attachment=True, filename=item.original_name,
+                        content_type="application/octet-stream")  # never an inline, sniffable type
+    resp["X-Content-Type-Options"] = "nosniff"
+    resp["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    resp["Cache-Control"] = "private, no-store"
+    return resp

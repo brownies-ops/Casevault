@@ -54,6 +54,30 @@
 </section>
 {% endif %}
 
+{% if can_evidence %}
+<section>
+  <h2>Evidence</h2>
+  <table>
+    {% for item in evidence %}
+    <tr>
+      <td><a href="{% url 'evidence-download' case.pk item.pk %}">{{ item.original_name }}</a></td>
+      <td>{{ item.size|filesizeformat }}</td>
+      <td><small>sha256 {{ item.sha256|slice:":12" }}&hellip;</small></td>
+      <td>{{ item.uploaded_by.username }}</td>
+      <td>{{ item.created_at|date:"Y-m-d H:i" }}</td>
+    </tr>
+    {% empty %}<tr><td>No evidence uploaded.</td></tr>{% endfor %}
+  </table>
+  {% if can_upload %}
+  <form method="post" enctype="multipart/form-data" action="{% url 'evidence-upload' case.pk %}">{% csrf_token %}
+    {{ upload_form.as_p }}
+    <button type="submit">Upload</button>
+  </form>
+  <p><small>Allowed: .txt .log .csv .json .pdf .png .jpg (max 10 MB). Synthetic, inert files only.</small></p>
+  {% endif %}
+</section>
+{% endif %}
+
 {% if case.status == "closed" %}<p><em>This case is closed.</em></p>{% endif %}
 <p><a href="{% url 'case-list' %}">Back</a></p>
 {% endblock %}

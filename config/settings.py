@@ -113,6 +113,19 @@ SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
 # If Nginx terminates TLS, also set SECURE_PROXY_SSL_HEADER (done at deploy stage).
 
+# --- Evidence storage (docs/decisions/0004-evidence-handling.md) --------------
+# Outside static/templates and never served by the web server.
+EVIDENCE_ROOT = Path(os.environ.get("EVIDENCE_ROOT", BASE_DIR / "evidence_store"))
+EVIDENCE_MAX_BYTES = 10 * 1024 * 1024
+EVIDENCE_MAX_FILES_PER_CASE = 25
+# Comma-separated Fernet keys. The FIRST encrypts; ALL can decrypt (rotation: prepend a new key).
+EVIDENCE_ENCRYPTION_KEYS = [k.strip() for k in os.environ.get("EVIDENCE_ENCRYPTION_KEYS", "").split(",") if k.strip()]
+if not EVIDENCE_ENCRYPTION_KEYS:
+    raise RuntimeError("EVIDENCE_ENCRYPTION_KEYS is not set. See .env.example for how to generate one.")
+UPLOAD_RATE = {"MAX_ATTEMPTS": 30, "WINDOW_SECONDS": 3600}  # per user, successful + rejected
+FILE_UPLOAD_PERMISSIONS = 0o600
+FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o700
+
 # --- Misc -----------------------------------------------------------------
 LANGUAGE_CODE = "en-gb"
 TIME_ZONE = "UTC"

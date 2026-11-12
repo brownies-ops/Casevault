@@ -10,4 +10,6 @@ urlpatterns = [
     path("cases/<uuid:pk>/notes/add/", views.note_add, name="note-add"),
     path("cases/<uuid:pk>/remediation/add/", views.remediation_add, name="remediation-add"),
     path("cases/<uuid:pk>/remediation/<int:rid>/status/", views.remediation_status, name="remediation-status"),
+    path("cases/<uuid:pk>/evidence/upload/", views.evidence_upload, name="evidence-upload"),
+    path("cases/<uuid:pk>/evidence/<uuid:eid>/download/", views.evidence_download, name="evidence-download"),
 ]

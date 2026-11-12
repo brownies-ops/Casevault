@@ -12,3 +12,9 @@ class Action:
     REMEDIATION_STATUS_CHANGED = "case.remediation_status_changed"
 
     ACCESS_DENIED = "access.denied"
+
+    EVIDENCE_UPLOADED = "evidence.uploaded"
+    EVIDENCE_REJECTED = "evidence.rejected"
+    EVIDENCE_DOWNLOADED = "evidence.downloaded"
+    EVIDENCE_INTEGRITY_FAILURE = "evidence.integrity_failure"
+    EVIDENCE_RATE_LIMITED = "evidence.rate_limited"

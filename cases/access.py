@@ -68,3 +68,14 @@ def can_contribute(user, case):
 def can_manage_case(user):
     """Assign an owner and change case status."""
     return _active(user) and user.role == Role.MANAGER
+
+
+def can_access_evidence(user, case):
+    """Upload and download. Auditors never get evidence content (separation of duties)."""
+    if not _active(user):
+        return False
+    if user.role == Role.CLIENT:
+        return user.organisation_id is not None and case.organisation_id == user.organisation_id
+    if user.role == Role.ANALYST:
+        return case.owner_id == user.pk
+    return user.role == Role.MANAGER
