@@ -19,7 +19,7 @@ function Section($name) { Write-Host "`n=== $name ===" -ForegroundColor Cyan }
 # Native tools write progress to stderr, which PowerShell wraps in red "NativeCommandError" text.
 # Converting each line to a plain string keeps both the console and the saved evidence clean.
 function Invoke-Tool([string]$OutFile, [scriptblock]$Command) {
-  & $Command 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $OutFile
+  & $Command 2>&1 | ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { "$_" } } | Tee-Object -FilePath $OutFile
 }
 
 # --- tie the evidence to an exact version of the code ---
