@@ -7,5 +7,12 @@
   "[python]": {
     "editor.formatOnSave": false
   },
-  "python.terminal.useEnvFile": true
+  "python.terminal.useEnvFile": true,
+  "python-envs.pythonProjects": [
+    {
+      "path": ".",
+      "envManager": "ms-python.python:venv",
+      "packageManager": "ms-python.python:pip"
+    }
+  ]
 }

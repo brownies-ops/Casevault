@@ -1,0 +1,6 @@
+# Bandit configuration. Tests are excluded because they legitimately use `assert`
+# (B101) and raw SQL to simulate an attacker; migrations are generated code.
+exclude_dirs:
+  - tests
+  - migrations
+  - .venv

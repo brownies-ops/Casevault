@@ -1,0 +1,43 @@
+# Project-specific rules. Generic scanners cannot know CaseVault's invariants,
+# so these encode them (see docs/assurance-plan.md, "tool limitations").
+rules:
+  - id: casevault-view-queries-model-directly
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Views must reach Case, Note, RemediationAction, Evidence and Report only through
+      cases/access.py or an already-scoped case (case.notes, case.evidence_items, ...).
+      A direct .objects query bypasses tenant scoping.
+    paths:
+      include:
+        - cases/views.py
+    pattern-either:
+      - pattern: Case.objects
+      - pattern: Note.objects
+      - pattern: RemediationAction.objects
+      - pattern: Evidence.objects
+      - pattern: Report.objects
+
+  - id: casevault-csrf-exempt
+    languages: [python]
+    severity: ERROR
+    message: csrf_exempt disables CSRF protection. State-changing views must not use it.
+    pattern: csrf_exempt
+
+  - id: casevault-mark-safe
+    languages: [python]
+    severity: WARNING
+    message: mark_safe disables output escaping. Confirm the string never contains user input.
+    pattern: mark_safe(...)
+
+  - id: casevault-raw-sql
+    languages: [python]
+    severity: WARNING
+    message: Raw SQL or extra(). Confirm every value is passed as a parameter, never formatted into the string.
+    paths:
+      exclude:
+        - tests
+    pattern-either:
+      - pattern: $QS.raw(...)
+      - pattern: $QS.extra(...)
+      - pattern: RawSQL(...)
