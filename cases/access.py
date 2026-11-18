@@ -79,3 +79,21 @@ def can_access_evidence(user, case):
     if user.role == Role.ANALYST:
         return case.owner_id == user.pk
     return user.role == Role.MANAGER
+
+
+def reports_visible_to(user, case):
+    """Staff with case access see drafts and approved reports; clients see APPROVED only; auditors none."""
+    if not _active(user):
+        return case.reports.none()
+    if user.role == Role.CLIENT:
+        if user.organisation_id == case.organisation_id:
+            return case.reports.filter(approved_at__isnull=False)
+        return case.reports.none()
+    if can_contribute(user, case):
+        return case.reports.all()
+    return case.reports.none()
+
+
+def can_approve_report(user, report):
+    """Managers only, once, and never their own report (four-eyes principle)."""
+    return can_manage_case(user) and report.approved_at is None and report.generated_by_id != user.pk

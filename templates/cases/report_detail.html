@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Report</h1>
+<p>
+  {% if report.approved_at %}Approved {{ report.approved_at|date:"Y-m-d H:i" }}{% else %}<strong>Draft: not yet approved</strong>{% endif %}
+  | SHA-256 {{ report.content_sha256|slice:":16" }}&hellip;
+</p>
+<pre style="white-space:pre-wrap;border:1px solid #ccc;padding:1rem">{{ report.content }}</pre>
+<p><a href="{% url 'report-download' case.pk report.pk %}">Download as text</a></p>
+{% if can_approve %}
+<form method="post" action="{% url 'report-approve' case.pk report.pk %}">{% csrf_token %}
+  <button type="submit">Approve report</button>
+</form>
+{% endif %}
+<p><a href="{% url 'case-detail' case.pk %}">Back to case</a></p>
+{% endblock %}

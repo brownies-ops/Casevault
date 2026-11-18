@@ -20,3 +20,8 @@ class ThrottledAuthenticationForm(AuthenticationForm):
                 "Too many failed sign-in attempts. Please try again later.", code="throttled"
             )
         return super().clean()
+
+
+class ReasonForm(forms.Form):
+    """Accountability: every administrative action carries a short, mandatory reason."""
+    reason = forms.CharField(max_length=200, strip=True)

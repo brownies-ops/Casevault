@@ -78,6 +78,21 @@
 </section>
 {% endif %}
 
+<section>
+  <h2>Reports</h2>
+  <ul>
+    {% for r in reports %}
+    <li><a href="{% url 'report-detail' case.pk r.pk %}">Report {{ r.created_at|date:"Y-m-d H:i" }}</a>
+      ({% if r.approved_at %}approved{% else %}draft{% endif %})</li>
+    {% empty %}<li>No reports available.</li>{% endfor %}
+  </ul>
+  {% if can_generate %}
+  <form method="post" action="{% url 'report-generate' case.pk %}">{% csrf_token %}
+    <button type="submit">Generate sanitised report</button>
+  </form>
+  {% endif %}
+</section>
+
 {% if case.status == "closed" %}<p><em>This case is closed.</em></p>{% endif %}
 <p><a href="{% url 'case-list' %}">Back</a></p>
 {% endblock %}

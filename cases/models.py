@@ -92,3 +92,18 @@ class Evidence(models.Model):
 
     class Meta:
         ordering = ["created_at"]
+
+
+class Report(models.Model):
+    """Immutable text snapshot. Clients only ever see APPROVED reports; approver must differ from generator."""
+    case = models.ForeignKey(Case, on_delete=models.PROTECT, related_name="reports")
+    generated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    content = models.TextField()
+    content_sha256 = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                    on_delete=models.PROTECT, related_name="+")
+    approved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at"]

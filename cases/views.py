@@ -1,22 +1,29 @@
+import hashlib
 import io
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
+from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import Role
 from audit.actions import Action
 from audit.services import record
 
-from .access import (can_access_evidence, can_contribute, can_create_case, can_manage_case,
-                     can_view_notes, cases_for_user, get_case_for_user)
-from .forms import (CaseForm, EvidenceUploadForm, ManageCaseForm, ManagerCaseForm, NoteForm,
-                    RemediationForm, RemediationStatusForm)
+from .access import (can_access_evidence, can_approve_report, can_contribute, can_create_case,
+                     can_manage_case, can_view_notes, cases_for_user, get_case_for_user,
+                     reports_visible_to)
+from .forms import (CaseFilterForm, CaseForm, EvidenceUploadForm, ManageCaseForm, ManagerCaseForm,
+                    NoteForm, RemediationForm, RemediationStatusForm)
 from . import evidence as evidence_service
+from . import reports as report_service
 from .models import Case
 
 
@@ -43,8 +50,26 @@ def _closed(request, case):
 
 @login_required
 def case_list(request):
-    cases = cases_for_user(request.user).select_related("organisation", "owner")
-    return render(request, "cases/case_list.html", {"cases": cases, "can_create": can_create_case(request.user)})
+    user = request.user
+    form = CaseFilterForm(request.GET)
+    cases = cases_for_user(user)  # scope FIRST; filters can only narrow what the user may already see
+    params = ""
+    if form.is_valid():
+        cd = form.cleaned_data
+        if cd["q"]:
+            # Title and description only: fields every viewer of the case can already see.
+            # Internal notes are never searched, so search cannot act as an oracle for them.
+            cases = cases.filter(Q(title__icontains=cd["q"]) | Q(description__icontains=cd["q"]))
+        for field in ("severity", "status", "category"):
+            if cd[field]:
+                cases = cases.filter(**{field: cd[field]})
+        params = urlencode({k: v for k, v in cd.items() if v})
+    else:
+        cases = cases.none()  # invalid filter input: show nothing rather than guess
+    page_obj = Paginator(cases.select_related("organisation", "owner"), settings.LISTING_PAGE_SIZE).get_page(
+        request.GET.get("page"))
+    return render(request, "cases/case_list.html", {
+        "page_obj": page_obj, "form": form, "params": params, "can_create": can_create_case(user)})
 
 
 @login_required
@@ -70,6 +95,8 @@ def case_detail(request, pk):
         "can_upload": can_evidence and case.status != Case.Status.CLOSED,
         "evidence": case.evidence_items.select_related("uploaded_by") if can_evidence else [],
         "upload_form": EvidenceUploadForm(),
+        "reports": reports_visible_to(user, case),
+        "can_generate": can_contribute(user, case),
     }
     return render(request, "cases/case_detail.html", ctx)
 
@@ -230,6 +257,69 @@ def evidence_download(request, pk, eid):
            detail={"evidence_id": str(item.pk)})
     resp = FileResponse(io.BytesIO(data), as_attachment=True, filename=item.original_name,
                         content_type="application/octet-stream")  # never an inline, sniffable type
+    resp["X-Content-Type-Options"] = "nosniff"
+    resp["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    resp["Cache-Control"] = "private, no-store"
+    return resp
+
+
+def _report_or_404(request, case, rid):
+    # Fetched through the visibility helper: a draft a client may not see is a 404, not a 403.
+    return get_object_or_404(reports_visible_to(request.user, case), pk=rid)
+
+
+@login_required
+@require_POST
+def report_generate(request, pk):
+    case = _scoped_case(request, pk)
+    if not can_contribute(request.user, case):
+        raise PermissionDenied
+    if case.reports.count() >= settings.REPORT_MAX_PER_CASE:
+        messages.error(request, "This case has reached its report limit.")
+        return _back(case)
+    report = report_service.create_report(case, request.user)
+    record(Action.REPORT_GENERATED, request=request, actor=request.user, target=case,
+           detail={"report_id": report.pk, "sha256": report.content_sha256})
+    return redirect("report-detail", pk=case.pk, rid=report.pk)
+
+
+@login_required
+@require_GET
+def report_detail(request, pk, rid):
+    case = _scoped_case(request, pk)
+    report = _report_or_404(request, case, rid)
+    return render(request, "cases/report_detail.html", {
+        "case": case, "report": report, "can_approve": can_approve_report(request.user, report)})
+
+
+@login_required
+@require_POST
+def report_approve(request, pk, rid):
+    case = _scoped_case(request, pk)
+    report = _report_or_404(request, case, rid)
+    if not can_approve_report(request.user, report):
+        raise PermissionDenied
+    report.approved_by, report.approved_at = request.user, timezone.now()
+    report.save(update_fields=["approved_by", "approved_at"])
+    record(Action.REPORT_APPROVED, request=request, actor=request.user, target=case,
+           detail={"report_id": report.pk, "sha256": report.content_sha256})
+    messages.success(request, "Report approved.")
+    return redirect("report-detail", pk=case.pk, rid=report.pk)
+
+
+@login_required
+@require_GET
+def report_download(request, pk, rid):
+    case = _scoped_case(request, pk)
+    report = _report_or_404(request, case, rid)
+    if hashlib.sha256(report.content.encode("utf-8")).hexdigest() != report.content_sha256:
+        record(Action.REPORT_INTEGRITY_FAILURE, request=request, actor=request.user, target=case,
+               detail={"report_id": report.pk})
+        return HttpResponse("This report cannot be retrieved right now.", status=500, content_type="text/plain")
+    record(Action.REPORT_DOWNLOADED, request=request, actor=request.user, target=case,
+           detail={"report_id": report.pk})
+    resp = HttpResponse(report.content, content_type="text/plain; charset=utf-8")
+    resp["Content-Disposition"] = f'attachment; filename="casevault-report-{str(case.pk)[:8]}-{report.pk}.txt"'
     resp["X-Content-Type-Options"] = "nosniff"
     resp["Content-Security-Policy"] = "default-src 'none'; sandbox"
     resp["Cache-Control"] = "private, no-store"

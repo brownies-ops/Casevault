@@ -66,3 +66,11 @@ class RemediationStatusForm(forms.ModelForm):
 
 class EvidenceUploadForm(forms.Form):
     file = forms.FileField()  # rejects missing and empty files; real checks are in cases/evidence.py
+
+
+class CaseFilterForm(forms.Form):
+    """Search/filter input. Every value is validated; nothing is interpolated into SQL."""
+    q = forms.CharField(required=False, max_length=100, strip=True, label="Search")
+    severity = forms.ChoiceField(required=False, choices=[("", "Any severity")] + Case.Severity.choices)
+    status = forms.ChoiceField(required=False, choices=[("", "Any status")] + Case.Status.choices)
+    category = forms.ChoiceField(required=False, choices=[("", "Any category")] + Case.Category.choices)

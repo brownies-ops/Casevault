@@ -125,6 +125,9 @@ if not EVIDENCE_ENCRYPTION_KEYS:
 UPLOAD_RATE = {"MAX_ATTEMPTS": 30, "WINDOW_SECONDS": 3600}  # per user, successful + rejected
 FILE_UPLOAD_PERMISSIONS = 0o600
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o700
+REPORT_MAX_PER_CASE = 20
+LISTING_PAGE_SIZE = 20
+AUDIT_PAGE_SIZE = 50
 
 # --- Misc -----------------------------------------------------------------
 LANGUAGE_CODE = "en-gb"

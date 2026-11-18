@@ -18,3 +18,14 @@ class Action:
     EVIDENCE_DOWNLOADED = "evidence.downloaded"
     EVIDENCE_INTEGRITY_FAILURE = "evidence.integrity_failure"
     EVIDENCE_RATE_LIMITED = "evidence.rate_limited"
+
+    REPORT_GENERATED = "report.generated"
+    REPORT_APPROVED = "report.approved"
+    REPORT_DOWNLOADED = "report.downloaded"
+    REPORT_INTEGRITY_FAILURE = "report.integrity_failure"
+
+    ACCOUNT_DISABLED = "account.disabled"
+    ACCOUNT_ENABLED = "account.enabled"
+    ACCOUNT_SESSIONS_REVOKED = "account.sessions_revoked"
+
+    AUDIT_VERIFIED = "audit.verified"

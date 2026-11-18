@@ -14,6 +14,7 @@
   <strong>CaseVault</strong>
   {% if user.is_authenticated %}
     <a href="{% url 'case-list' %}">Cases</a>
+    {% if user.role == "auditor" %}<a href="{% url 'audit-log' %}">Audit log</a> <a href="{% url 'account-list' %}">Accounts</a>{% endif %}
     <span>{{ user.username }} ({{ user.get_role_display }})</span>
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Log out</button></form>
   {% endif %}
