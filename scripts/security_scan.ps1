@@ -63,7 +63,7 @@ foreach ($n in $names) { [Environment]::SetEnvironmentVariable($n, $saved[$n]) }
 
 Section "Gitleaks (secrets in git history)"
 if (Get-Command gitleaks -ErrorAction SilentlyContinue) {
-  Invoke-Tool "$out/gitleaks.txt" { gitleaks detect --source . --redact --verbose --report-format json --report-path "$out/gitleaks.json" }
+  Invoke-Tool "$out/gitleaks.txt" { gitleaks detect --source . --no-banner --redact --verbose --report-format json --report-path "$out/gitleaks.json" }
 } else {
   "gitleaks is not installed, so this step was skipped. Install it (winget install gitleaks) and re-run." | Tee-Object "$out/gitleaks.txt"
 }
