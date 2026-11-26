@@ -10,7 +10,7 @@ rules:
       A direct .objects query bypasses tenant scoping.
     paths:
       include:
-        - cases/views.py
+        - /cases/views.py
     pattern-either:
       - pattern: Case.objects
       - pattern: Note.objects
