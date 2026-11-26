@@ -1,0 +1,399 @@
+============================= test session starts =============================
+platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0
+django: version: 5.2.19, settings: config.settings_test (from ini)
+rootdir: C:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault
+configfile: pytest.ini
+plugins: platformdirs-4.12.4, cov-7.1.0, django-4.14.0
+collected 202 items
+
+tests\test_assurance_gaps.py .................                           [  8%]
+tests\test_audit_log.py ........                                         [ 12%]
+tests\test_case_workflow.py .................F...........F.              [ 27%]
+tests\test_console.py .........................                          [ 40%]
+tests\test_evidence.py ...F.....F.................................       [ 61%]
+tests\test_login_throttle.py .......                                     [ 64%]
+tests\test_reports.py ...F......................                         [ 77%]
+tests\test_search.py .F...........F                                      [ 84%]
+tests\test_tenant_isolation.py .FF..........F.....                       [ 94%]
+tests\test_assurance_gaps.py .                                           [ 94%]
+tests\test_case_workflow.py F                                            [ 95%]
+tests\test_evidence.py ........                                          [ 99%]
+tests\test_reports.py .                                                  [ 99%]
+tests\test_tenant_isolation.py F                                         [100%]
+
+================================== FAILURES ===================================
+_____________ test_only_managers_can_manage[client_b-case_a-404] ______________
+
+client = <django.test.client.Client object at 0x0000016307234BE0>
+world = namespace(nb=<Organisation: Northbridge>, acme=<Organisation: Acme Ltd>, globex=<Organisation: Globex Ltd>, client_a=<...ger=<User: manager (manager)>, auditor=<User: auditor (auditor)>, case_a=<Case: Acme case>, case_b=<Case: Globex case>)
+user = 'client_b', case = 'case_a', expected = 404
+
+    @pytest.mark.parametrize("user,case,expected", [
+        ("analyst1", "case_a", 403),   # can see it, cannot manage it
+        ("client_a", "case_a", 403),
+        ("client_b", "case_a", 404),   # cross-tenant
+        ("auditor", "case_a", 404),
+    ])
+    def test_only_managers_can_manage(client, world, user, case, expected):
+        login(client, getattr(world, user))
+>       assert manage(client, getattr(world, case), world.analyst1, "investigating").status_code == expected
+E       assert 403 == 404
+E        +  where 403 = <HttpResponseForbidden status_code=403, "text/html; charset=utf-8">.status_code
+E        +    where <HttpResponseForbidden status_code=403, "text/html; charset=utf-8"> = manage(<django.test.client.Client object at 0x0000016307234BE0>, <Case: Acme case>, <User: analyst1 (analyst)>, 'investigating')
+E        +      where <Case: Acme case> = getattr(namespace(nb=<Organisation: Northbridge>, acme=<Organisation: Acme Ltd>, globex=<Organisation: Globex Ltd>, client_a=<...ger=<User: manager (manager)>, auditor=<User: auditor (auditor)>, case_a=<Case: Acme case>, case_b=<Case: Globex case>), 'case_a')
+E        +      and   <User: analyst1 (analyst)> = namespace(nb=<Organisation: Northbridge>, acme=<Organisation: Acme Ltd>, globex=<Organisation: Globex Ltd>, client_a=<...ger=<User: manager (manager)>, auditor=<User: auditor (auditor)>, case_a=<Case: Acme case>, case_b=<Case: Globex case>).analyst1
+
+tests\test_case_workflow.py:138: AssertionError
+---------------------------- Captured stderr call -----------------------------
+Forbidden (Permission denied): /cases/4ee3cfad-27d2-4d6e-be83-81e10d373cc7/manage/
+Traceback (most recent call last):
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\contrib\auth\decorators.py", line 59, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\views\decorators\http.py", line 64, in inner
+    return func(request, *args, **kwargs)
+  File "C:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\cases\views.py", line 129, in case_manage
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+------------------------------ Captured log call ------------------------------
+WARNING  django.request:log.py:293 Forbidden (Permission denied): /cases/4ee3cfad-27d2-4d6e-be83-81e10d373cc7/manage/
+Traceback (most recent call last):
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\contrib\auth\decorators.py", line 59, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\views\decorators\http.py", line 64, in inner
+    return func(request, *args, **kwargs)
+  File "C:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\cases\views.py", line 129, in case_manage
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+_________________________ test_idor_probe_is_audited __________________________
+
+client = <django.test.client.Client object at 0x000001630725C130>
+world = namespace(nb=<Organisation: Northbridge>, acme=<Organisation: Acme Ltd>, globex=<Organisation: Globex Ltd>, client_a=<...ger=<User: manager (manager)>, auditor=<User: auditor (auditor)>, case_a=<Case: Acme case>, case_b=<Case: Globex case>)
+
+    def test_idor_probe_is_audited(client, world):
+        login(client, world.client_a)
+        client.get(reverse("case-detail", args=[world.case_b.pk]))
+>       event = AuditEvent.objects.get(action=Action.ACCESS_DENIED)
+
+tests\test_case_workflow.py:205: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv-1\lib\site-packages\django\db\models\manager.py:87: in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <AuditQuerySet [<AuditEvent: 2026-11-26 02:34:18 auth.login_success>]>
+args = (), kwargs = {'action': 'access.denied'}
+
+    def get(self, *args, **kwargs):
+        """
+        Perform the query and return a single object matching the given
+        keyword arguments.
+        """
+        if self.query.combinator and (args or kwargs):
+            raise NotSupportedError(
+                "Calling QuerySet.get(...) with filters after %s() is not "
+                "supported." % self.query.combinator
+            )
+        clone = self._chain() if self.query.combinator else self.filter(*args, **kwargs)
+        if self.query.can_filter() and not self.query.distinct_fields:
+            clone = clone.order_by()
+        limit = None
+        if (
+            not clone.query.select_for_update
+            or connections[clone.db].features.supports_select_for_update_with_limit
+        ):
+            limit = MAX_GET_RESULTS
+            clone.query.set_limits(high=limit)
+        num = len(clone)
+        if num == 1:
+            return clone._result_cache[0]
+        if not num:
+>           raise self.model.DoesNotExist(
+                "%s matching query does not exist." % self.model._meta.object_name
+            )
+E           audit.models.AuditEvent.DoesNotExist: AuditEvent matching query does not exist.
+
+.venv-1\lib\site-packages\django\db\models\query.py:635: DoesNotExist
+_____________________ test_upload_matrix[client_b-404-0] ______________________
+
+client = <django.test.client.Client object at 0x000001630725D1E0>
+world = namespace(nb=<Organisation: Northbridge>, acme=<Organisation: Acme Ltd>, globex=<Organisation: Globex Ltd>, client_a=<...ger=<User: manager (manager)>, auditor=<User: auditor (auditor)>, case_a=<Case: Acme case>, case_b=<Case: Globex case>)
+user = 'client_b', status = 404, stored = 0
+
+    @pytest.mark.parametrize("user,status,stored", [
+        ("client_a", 302, 1), ("analyst1", 302, 1), ("manager", 302, 1),
+        ("client_b", 404, 0), ("analyst2", 404, 0), ("auditor", 404, 0),
+    ])
+    def test_upload_matrix(client, world, user, status, stored):
+        client.force_login(getattr(world, user))
+>       assert upload(client, world.case_a).status_code == status
+E       assert 403 == 404
+E        +  where 403 = <HttpResponseForbidden status_code=403, "text/html; charset=utf-8">.status_code
+E        +    where <HttpResponseForbidden status_code=403, "text/html; charset=utf-8"> = upload(<django.test.client.Client object at 0x000001630725D1E0>, <Case: Acme case>)
+E        +      where <Case: Acme case> = namespace(nb=<Organisation: Northbridge>, acme=<Organisation: Acme Ltd>, globex=<Organisation: Globex Ltd>, client_a=<...ger=<User: manager (manager)>, auditor=<User: auditor (auditor)>, case_a=<Case: Acme case>, case_b=<Case: Globex case>).case_a
+
+tests\test_evidence.py:44: AssertionError
+---------------------------- Captured stderr call -----------------------------
+Forbidden (Permission denied): /cases/b80af103-f9a8-4cdf-997d-00f338e8b9bc/evidence/upload/
+Traceback (most recent call last):
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\contrib\auth\decorators.py", line 59, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\views\decorators\http.py", line 64, in inner
+    return func(request, *args, **kwargs)
+  File "C:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\cases\views.py", line 217, in evidence_upload
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+------------------------------ Captured log call ------------------------------
+WARNING  django.request:log.py:293 Forbidden (Permission denied): /cases/b80af103-f9a8-4cdf-997d-00f338e8b9bc/evidence/upload/
+Traceback (most recent call last):
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\contrib\auth\decorators.py", line 59, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\views\decorators\http.py", line 64, in inner
+    return func(request, *args, **kwargs)
+  File "C:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\cases\views.py", line 217, in evidence_upload
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+_____________________ test_download_matrix[client_b-404] ______________________
+
+client = <django.test.client.Client object at 0x00000163073F86D0>
+world = namespace(nb=<Organisation: Northbridge>, acme=<Organisation: Acme Ltd>, globex=<Organisation: Globex Ltd>, client_a=<...ger=<User: manager (manager)>, auditor=<User: auditor (auditor)>, case_a=<Case: Acme case>, case_b=<Case: Globex case>)
+user = 'client_b', status = 404
+
+    @pytest.mark.parametrize("user,status", [
+        ("client_a", 200), ("analyst1", 200), ("manager", 200),
+        ("client_b", 404), ("analyst2", 404), ("auditor", 404),
+    ])
+    def test_download_matrix(client, world, user, status):
+        item = seed(world)
+        client.force_login(getattr(world, user))
+>       assert download(client, world.case_a, item).status_code == status
+E       assert 403 == 404
+E        +  where 403 = <HttpResponseForbidden status_code=403, "text/html; charset=utf-8">.status_code
+E        +    where <HttpResponseForbidden status_code=403, "text/html; charset=utf-8"> = download(<django.test.client.Client object at 0x00000163073F86D0>, <Case: Acme case>, <Evidence: Evidence object (e4860ad5-3002-493d-9bc5-537cd711fdc3)>)
+E        +      where <Case: Acme case> = namespace(nb=<Organisation: Northbridge>, acme=<Organisation: Acme Ltd>, globex=<Organisation: Globex Ltd>, client_a=<...ger=<User: manager (manager)>, auditor=<User: auditor (auditor)>, case_a=<Case: Acme case>, case_b=<Case: Globex case>).case_a
+
+tests\test_evidence.py:55: AssertionError
+---------------------------- Captured stderr call -----------------------------
+Forbidden (Permission denied): /cases/765a28dc-5189-47d6-a39e-e37d5ca69c73/evidence/e4860ad5-3002-493d-9bc5-537cd711fdc3/download/
+Traceback (most recent call last):
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\contrib\auth\decorators.py", line 59, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\views\decorators\http.py", line 64, in inner
+    return func(request, *args, **kwargs)
+  File "C:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\cases\views.py", line 248, in evidence_download
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+------------------------------ Captured log call ------------------------------
+WARNING  django.request:log.py:293 Forbidden (Permission denied): /cases/765a28dc-5189-47d6-a39e-e37d5ca69c73/evidence/e4860ad5-3002-493d-9bc5-537cd711fdc3/download/
+Traceback (most recent call last):
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\contrib\auth\decorators.py", line 59, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\views\decorators\http.py", line 64, in inner
+    return func(request, *args, **kwargs)
+  File "C:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\cases\views.py", line 248, in evidence_download
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+_____________________ test_generate_matrix[client_b-404] ______________________
+
+client = <django.test.client.Client object at 0x00000163084C2AA0>
+world = namespace(nb=<Organisation: Northbridge>, acme=<Organisation: Acme Ltd>, globex=<Organisation: Globex Ltd>, client_a=<...ger=<User: manager (manager)>, auditor=<User: auditor (auditor)>, case_a=<Case: Acme case>, case_b=<Case: Globex case>)
+user = 'client_b', status = 404
+
+    @pytest.mark.parametrize("user,status", [
+        ("analyst1", 302), ("manager", 302), ("client_a", 403),
+        ("client_b", 404), ("analyst2", 404), ("auditor", 404),
+    ])
+    def test_generate_matrix(client, world, user, status):
+        client.force_login(getattr(world, user))
+>       assert generate(client, world.case_a).status_code == status
+E       assert 403 == 404
+E        +  where 403 = <HttpResponseForbidden status_code=403, "text/html; charset=utf-8">.status_code
+E        +    where <HttpResponseForbidden status_code=403, "text/html; charset=utf-8"> = generate(<django.test.client.Client object at 0x00000163084C2AA0>, <Case: Acme case>)
+E        +      where <Case: Acme case> = namespace(nb=<Organisation: Northbridge>, acme=<Organisation: Acme Ltd>, globex=<Organisation: Globex Ltd>, client_a=<...ger=<User: manager (manager)>, auditor=<User: auditor (auditor)>, case_a=<Case: Acme case>, case_b=<Case: Globex case>).case_a
+
+tests\test_reports.py:43: AssertionError
+---------------------------- Captured stderr call -----------------------------
+Forbidden (Permission denied): /cases/8445a817-9a74-44cf-a655-d775d1ba4734/reports/generate/
+Traceback (most recent call last):
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\contrib\auth\decorators.py", line 59, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\views\decorators\http.py", line 64, in inner
+    return func(request, *args, **kwargs)
+  File "C:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\cases\views.py", line 277, in report_generate
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+------------------------------ Captured log call ------------------------------
+WARNING  django.request:log.py:293 Forbidden (Permission denied): /cases/8445a817-9a74-44cf-a655-d775d1ba4734/reports/generate/
+Traceback (most recent call last):
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\contrib\auth\decorators.py", line 59, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "c:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\.venv-1\lib\site-packages\django\views\decorators\http.py", line 64, in inner
+    return func(request, *args, **kwargs)
+  File "C:\Users\Aleja\OneDrive\Desktop\Uni_work\casevault\cases\views.py", line 277, in report_generate
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+___________________ test_search_cannot_reach_another_tenant ___________________
+
+client = <django.test.client.Client object at 0x00000163071ECE20>
+world = namespace(nb=<Organisation: Northbridge>, acme=<Organisation: Acme Ltd>, globex=<Organisation: Globex Ltd>, client_a=<...ger=<User: manager (manager)>, auditor=<User: auditor (auditor)>, case_a=<Case: Acme case>, case_b=<Case: Globex case>)
+
+    def test_search_cannot_reach_another_tenant(client, world):
+>       assert titles(search(client, world.client_a, q="Globex")) == []
+E       AssertionError: assert ['Globex case'] == []
+E         
+E         Left contains one more item: 'Globex case'
+E         Use -v to get more diff
+
+tests\test_search.py:31: AssertionError
+_______________________________ test_pagination _______________________________
+
+client = <django.test.client.Client object at 0x0000016308524F70>
+world = namespace(nb=<Organisation: Northbridge>, acme=<Organisation: Acme Ltd>, globex=<Organisation: Globex Ltd>, client_a=<...ger=<User: manager (manager)>, auditor=<User: auditor (auditor)>, case_a=<Case: Acme case>, case_b=<Case: Globex case>)
+
+    def test_pagination(client, world):
+        for i in range(25):
+            make_case(world, f"bulk {i}")
+        client.force_login(world.client_a)
+        url = reverse("case-list")
+        assert len(client.get(url).context["page_obj"]) == 20
+>       assert len(client.get(url, {"page": 2}).context["page_obj"]) == 6
+E       assert 7 == 6
+E        +  where 7 = len(<Page 2 of 2>)
+
+tests\test_search.py:88: AssertionError
+________________ test_case_detail_matrix[client_a-case_b-404] _________________
+
+client = <django.test.client.Client object at 0x0000016307458040>
+world = namespace(nb=<Organisation: Northbridge>, acme=<Organisation: Acme Ltd>, globex=<Organisation: Globex Ltd>, client_a=<...ger=<User: manager (manager)>, auditor=<User: auditor (auditor)>, case_a=<Case: Acme case>, case_b=<Case: Globex case>)
+user = 'client_a', case = 'case_b', expected = 404
+
+    @pytest.mark.parametrize("user,case,expected", DETAIL_MATRIX)
+    def test_case_detail_matrix(client, world, user, case, expected):
+        client.force_login(getattr(world, user))
+        url = reverse("case-detail", args=[getattr(world, case).pk])
+>       assert client.get(url).status_code == expected
+E       assert 200 == 404
+E        +  where 200 = <HttpResponse status_code=200, "text/html; charset=utf-8">.status_code
+E        +    where <HttpResponse status_code=200, "text/html; charset=utf-8"> = get('/cases/bd34c8fd-18ee-4c0a-b95e-9a338de8543a/')
+E        +      where get = <django.test.client.Client object at 0x0000016307458040>.get
+
+tests\test_tenant_isolation.py:30: AssertionError
+________________ test_case_detail_matrix[client_b-case_a-404] _________________
+
+client = <django.test.client.Client object at 0x00000163074589D0>
+world = namespace(nb=<Organisation: Northbridge>, acme=<Organisation: Acme Ltd>, globex=<Organisation: Globex Ltd>, client_a=<...ger=<User: manager (manager)>, auditor=<User: auditor (auditor)>, case_a=<Case: Acme case>, case_b=<Case: Globex case>)
+user = 'client_b', case = 'case_a', expected = 404
+
+    @pytest.mark.parametrize("user,case,expected", DETAIL_MATRIX)
+    def test_case_detail_matrix(client, world, user, case, expected):
+        client.force_login(getattr(world, user))
+        url = reverse("case-detail", args=[getattr(world, case).pk])
+>       assert client.get(url).status_code == expected
+E       assert 200 == 404
+E        +  where 200 = <HttpResponse status_code=200, "text/html; charset=utf-8">.status_code
+E        +    where <HttpResponse status_code=200, "text/html; charset=utf-8"> = get('/cases/c82db0ac-fea7-47a5-8802-dc7632fad457/')
+E        +      where get = <django.test.client.Client object at 0x00000163074589D0>.get
+
+tests\test_tenant_isolation.py:30: AssertionError
+_______________________ test_list_only_shows_own_tenant _______________________
+
+client = <django.test.client.Client object at 0x00000163085258D0>
+world = namespace(nb=<Organisation: Northbridge>, acme=<Organisation: Acme Ltd>, globex=<Organisation: Globex Ltd>, client_a=<...ger=<User: manager (manager)>, auditor=<User: auditor (auditor)>, case_a=<Case: Acme case>, case_b=<Case: Globex case>)
+
+    def test_list_only_shows_own_tenant(client, world):
+        client.force_login(world.client_a)
+        body = client.get(reverse("case-list")).content.decode()
+>       assert "Acme case" in body and "Globex case" not in body
+E       assert ('Acme case' in '<!doctype html>\n<html lang="en-GB">\n<head>\n  <meta charset="utf-8">\n  <title>CaseVault</title>\n  <style>body{fon...x Ltd</td><td>Medium</td>\n    <td>Open</td><td>analyst2 (analyst)</td>\n  </tr>\n  \n</table>\n\n\n</body>\n</html>\n' and 'Globex case' not in '<!doctype h...>\n</html>\n'
+E         
+E         'Globex case' is contained here:
+E           e1d8b9d/">Globex case</a></td>
+E         ?           +++++++++++
+E               <td>Globex Ltd</td><td>Medium</td>
+E               <td>Open</td><td>analyst2 (analyst)</td>
+E             </tr>...
+E         
+E         ...Full output truncated, use '-vv' to show)
+
+tests\test_tenant_isolation.py:46: AssertionError
+______________________ test_views_use_only_scoped_access ______________________
+
+    def test_views_use_only_scoped_access():
+        source = (Path(__file__).resolve().parent.parent / "cases" / "views.py").read_text()
+        for forbidden in ("Case.objects", "Note.objects", "RemediationAction.objects"):
+>           assert forbidden not in source
+E           AssertionError: assert 'Case.objects' not in 'import hash...eturn resp\n'
+E             
+E             'Case.objects' is contained here:
+E               :
+E                   _ = Case.objects.count()
+E                   user = request.user
+E                   form = CaseFilterForm(request.GET)
+E                   cases = cases_for_user(user)  # scope FIRST; filters can only narrow what the user may already see...
+E             
+E             ...Full output truncated, use '-vv' to show
+
+tests\test_case_workflow.py:219: AssertionError
+________________ test_views_never_query_case_objects_directly _________________
+
+    def test_views_never_query_case_objects_directly():
+        """Structural guard: all reads must go through cases/access.py."""
+        source = (Path(__file__).resolve().parent.parent / "cases" / "views.py").read_text()
+>       assert "Case.objects" not in source
+E       AssertionError: assert 'Case.objects' not in 'import hash...eturn resp\n'
+E         
+E         'Case.objects' is contained here:
+E           :
+E               _ = Case.objects.count()
+E               user = request.user
+E               form = CaseFilterForm(request.GET)
+E               cases = cases_for_user(user)  # scope FIRST; filters can only narrow what the user may already see...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests\test_tenant_isolation.py:84: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_case_workflow.py::test_only_managers_can_manage[client_b-case_a-404]
+FAILED tests/test_case_workflow.py::test_idor_probe_is_audited - audit.models...
+FAILED tests/test_evidence.py::test_upload_matrix[client_b-404-0] - assert 40...
+FAILED tests/test_evidence.py::test_download_matrix[client_b-404] - assert 40...
+FAILED tests/test_reports.py::test_generate_matrix[client_b-404] - assert 403...
+FAILED tests/test_search.py::test_search_cannot_reach_another_tenant - Assert...
+FAILED tests/test_search.py::test_pagination - assert 7 == 6
+FAILED tests/test_tenant_isolation.py::test_case_detail_matrix[client_a-case_b-404]
+FAILED tests/test_tenant_isolation.py::test_case_detail_matrix[client_b-case_a-404]
+FAILED tests/test_tenant_isolation.py::test_list_only_shows_own_tenant - asse...
+FAILED tests/test_case_workflow.py::test_views_use_only_scoped_access - Asser...
+FAILED tests/test_tenant_isolation.py::test_views_never_query_case_objects_directly
+======================= 12 failed, 190 passed in 2.96s ========================

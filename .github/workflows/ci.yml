@@ -69,6 +69,11 @@ jobs:
 
   secrets:
     runs-on: ubuntu-latest
+    # Job-level permissions: only this job gets pull-requests: read, which the Gitleaks action
+    # needs to list a pull request's commits. Every other job keeps contents: read only.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
