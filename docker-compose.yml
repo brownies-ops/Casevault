@@ -1,0 +1,165 @@
+# CaseVault local/demo stack. See docs/operations.md and docs/decisions/0006-deployment.md.
+#   internet -> proxy (TLS) -> [edge net] -> web (gunicorn) -> [backend net] -> db (PostgreSQL)
+# The edge and backend networks are internal: web and db have no route to the internet.
+name: casevault
+
+x-app-env: &app-env
+  DJANGO_DEBUG: "false"
+  DJANGO_ENABLE_ADMIN: "false"
+  DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1"
+  DJANGO_CSRF_TRUSTED_ORIGINS: "https://localhost:8443"
+  DJANGO_BEHIND_PROXY: "true"
+  DJANGO_TRUSTED_PROXY_CIDRS: "172.28.10.0/24"   # the edge network: only our proxy lives there
+  DJANGO_HSTS_SECONDS: "300"                      # demo value; production uses 31536000
+  DJANGO_SECRET_KEY_FILE: /run/secrets/django_secret_key
+  EVIDENCE_ENCRYPTION_KEYS_FILE: /run/secrets/evidence_key
+  EVIDENCE_ROOT: /data/evidence
+  POSTGRES_DB: casevault
+  POSTGRES_HOST: db
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: casevault
+      POSTGRES_USER: casevault_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_owner_password
+    secrets:
+      - db_owner_password
+      - db_app_password
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./deploy/db/init-roles.sh:/docker-entrypoint-initdb.d/10-init-roles.sh:ro
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U casevault_owner -d casevault"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    security_opt:
+      - no-new-privileges:true
+
+  # One-shot job: migrations run as the OWNER role, then the least-privilege grants are applied and verified.
+  # Uses the image built for `web` (run `docker compose build` first).
+  migrate:
+    image: casevault:local
+    pull_policy: never
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py apply_db_grants && python manage.py check --deploy"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *app-env
+      POSTGRES_USER: casevault_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_owner_password
+      DB_APP_ROLE: casevault_app
+    secrets:
+      - django_secret_key
+      - evidence_key
+      - db_owner_password
+    networks:
+      - backend
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  # The application runs as the restricted role: it cannot UPDATE, DELETE or TRUNCATE the audit table.
+  web:
+    build:
+      context: .
+      args:
+        GIT_SHA: ${GIT_SHA:-local}
+    image: casevault:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *app-env
+      POSTGRES_USER: casevault_app
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_app_password
+    secrets:
+      - django_secret_key
+      - evidence_key
+      - db_app_password
+    volumes:
+      - evidence:/data/evidence
+    networks:
+      - backend
+      - edge
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 200
+    mem_limit: 512m
+
+  # The only published service, bound to localhost for this demo. Runs unprivileged on ports 8080/8443.
+  proxy:
+    image: nginxinc/nginx-unprivileged:stable-alpine
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - ./deploy/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/nginx/proxy.conf:/etc/nginx/snippets/proxy.conf:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+    networks:
+      - edge
+      - public
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 100
+    mem_limit: 128m
+    healthcheck:
+      # A dedicated loopback-only endpoint, so health checks never consume the /login/ rate-limit bucket.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/nginx-health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+networks:
+  backend:
+    internal: true
+  edge:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.28.10.0/24
+  public: {}
+
+secrets:
+  django_secret_key:
+    file: ./secrets/django_secret_key.txt
+  evidence_key:
+    file: ./secrets/evidence_key.txt
+  db_owner_password:
+    file: ./secrets/db_owner_password.txt
+  db_app_password:
+    file: ./secrets/db_app_password.txt
+
+volumes:
+  dbdata:
+  evidence:

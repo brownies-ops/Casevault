@@ -4,7 +4,8 @@ import json
 from collections import namedtuple
 from datetime import timezone as dt_timezone
 
-from django.db import transaction
+from django.conf import settings
+from django.db import connection, transaction
 from django.utils import timezone
 
 from .models import AuditEvent
@@ -13,15 +14,29 @@ GENESIS_HASH = "0" * 64
 ChainStatus = namedtuple("ChainStatus", "ok broken_at count head")
 
 
-def client_ip(request):
-    """REMOTE_ADDR only. Behind a reverse proxy this needs trusted-proxy handling (deployment stage)."""
-    if request is None:
-        return None
-    raw = request.META.get("REMOTE_ADDR")
+def _valid_ip(raw):
     try:
-        return ipaddress.ip_address(raw).compressed if raw else None
+        return ipaddress.ip_address(raw) if raw else None
     except ValueError:
         return None
+
+
+def client_ip(request):
+    """
+    The caller's address. REMOTE_ADDR is the TCP peer. Only when that peer is a configured trusted proxy
+    (settings.TRUSTED_PROXY_CIDRS) is the X-Real-IP header it sets believed. From any other peer the
+    header is ignored, because anyone can send it. Malformed values are never logged.
+    """
+    if request is None:
+        return None
+    peer = _valid_ip(request.META.get("REMOTE_ADDR"))
+    if peer is None:
+        return None
+    if any(peer in network for network in getattr(settings, "TRUSTED_PROXY_CIDRS", [])):
+        forwarded = _valid_ip(request.META.get("HTTP_X_REAL_IP"))
+        if forwarded is not None:
+            return forwarded.compressed
+    return peer.compressed
 
 
 def compute_hash(event):
@@ -38,13 +53,29 @@ def compute_hash(event):
     return hashlib.sha256((event.prev_hash + payload).encode()).hexdigest()
 
 
+# Arbitrary constant naming the audit-chain lock (PostgreSQL advisory locks are keyed by integer).
+AUDIT_APPEND_LOCK_KEY = 7204001
+
+
+def _serialise_appends():
+    """
+    Make concurrent appenders queue up so the hash chain cannot fork. On PostgreSQL this takes a
+    transaction-scoped advisory lock. It is used instead of SELECT ... FOR UPDATE because PostgreSQL requires
+    UPDATE privilege for FOR UPDATE, and the application role is deliberately denied UPDATE on the audit table
+    (audit/grants.py). SQLite (development and tests) serialises writers itself.
+    """
+    if connection.vendor == "postgresql":
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_xact_lock(%s)", [AUDIT_APPEND_LOCK_KEY])
+
+
 def record(action, *, request=None, actor=None, target=None, detail=None):
     """Append one event. Fails closed: if the audit write fails, the caller's operation fails."""
     if actor is not None and not getattr(actor, "is_authenticated", False):
         actor = None
     with transaction.atomic():
-        # Lock the newest row so concurrent writers serialise and the chain cannot fork.
-        last = AuditEvent.objects.select_for_update().order_by("-id").first()
+        _serialise_appends()
+        last = AuditEvent.objects.order_by("-id").first()
         event = AuditEvent(
             timestamp=timezone.now(),
             actor_id=getattr(actor, "pk", None),

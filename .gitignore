@@ -10,3 +10,7 @@ evidence_store/
 coverage.xml
 htmlcov/
 sbom.json
+secrets/
+deploy/certs/*
+!deploy/certs/.gitkeep
+backups/
