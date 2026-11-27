@@ -29,3 +29,4 @@ class Action:
     ACCOUNT_SESSIONS_REVOKED = "account.sessions_revoked"
 
     AUDIT_VERIFIED = "audit.verified"
+    ACCOUNT_CREATED = "account.created"
