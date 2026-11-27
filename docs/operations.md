@@ -119,7 +119,7 @@ There is no external monitoring stack. Signals available today:
 - The auditor console's 24-hour summary: failed and blocked logins, access denials, rejected uploads,
   integrity failures. **Investigate:** any `evidence.integrity_failure`; a burst of `access.denied` from one user
   (identifier probing); repeated `auth.login_blocked` for one account (guessing or lock-out abuse);
-  `audit.verified` with `ok: false` (treat as a security incident).
+  any `access.anomaly` (scoping was bypassed or broken: treat as a defect and an incident); `audit.verified` with `ok: false` (treat as a security incident).
 - Schedule `verify_audit_chain` (Windows Task Scheduler or cron) and compare the head hash with the stored one.
 
 ## 7. Incident response
@@ -130,7 +130,7 @@ There is no external monitoring stack. Signals available today:
 | Audit chain verification fails | Stop changes; take a database backup as evidence; compare with the externally stored head hash; find the first broken event id; treat as tampering until proven otherwise |
 | `evidence.integrity_failure` | Identify the file from the event; restore it from backup; check disk and database access logs; verify the backup copy |
 | Secret exposed (repo, chat, logs) | Rotate it (section 5) immediately; for the Django key all sessions end; search history with Gitleaks |
-| Cross-tenant access suspected | Disable the affected accounts, review `access.denied` events, check recent deployments (compare with the previous image). Note that reading a case is not itself audited (finding F-017) |
+| Cross-tenant access suspected | Disable the affected accounts, review `access.denied` and `access.anomaly` events, and `case.viewed` events for the cases involved; check recent deployments (compare with the previous image) |
 | Denial of service / abuse | Check edge `429` rates in proxy logs; block the source at the firewall; the edge and application throttles continue to protect login |
 | Lost or stolen workstation | Rotate every secret; treat local backups as exposed; evidence remains encrypted without the key |
 
@@ -162,4 +162,4 @@ for that decision.
 - **On Docker Desktop the client address seen by the proxy is the VM gateway,** so audit IPs are not meaningful in this local demo; on a Linux host with direct port publishing they are.
 - **Evidence re-encryption after key rotation is not implemented.** The restore drill covered one host and one dataset only (see its limitations).
 - **The dev certificate key is world-readable** so the unprivileged proxy can load it. Production should use a CA certificate with a root-owned key and matching group, or a secret store.
-- **No antivirus scanning of uploads** (see ADR 0004), and **reading a case is not audited** (finding F-017).
+- **No antivirus scanning of uploads** (see ADR 0004).

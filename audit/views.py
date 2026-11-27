@@ -41,6 +41,7 @@ def audit_log(request):
         "failed_logins": counts.get(Action.LOGIN_FAILED, 0),
         "blocked_logins": counts.get(Action.LOGIN_BLOCKED, 0),
         "access_denied": counts.get(Action.ACCESS_DENIED, 0),
+        "access_anomalies": counts.get(Action.ACCESS_ANOMALY, 0),
         "uploads_rejected": counts.get(Action.EVIDENCE_REJECTED, 0),
         "integrity_failures": counts.get(Action.EVIDENCE_INTEGRITY_FAILURE, 0) + counts.get(Action.REPORT_INTEGRITY_FAILURE, 0),
     }
