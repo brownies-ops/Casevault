@@ -37,7 +37,6 @@ or orchestrated secret management; both are listed as limitations.
 - `read_only` containers with tmpfs for `/tmp` need care when adding features that write files.
 - The edge rate limit (10 requests/minute on `/login/`) and the application throttle overlap deliberately.
 
-**Not verified at the time of writing:** the stack had been checked statically (YAML, shell syntax, static tests)
-but not yet run end to end; the CI `container` job and the smoke test are the intended verification.
+**Verification:** the stack was built and run on 2026-11-27. The first run found a proxy key-permission defect (F-022), and the CI `container` job's Trivy scan found a fixable base-image CVE (F-021); both were fixed. The smoke test (21 checks) and a restore drill now pass (`docs/evidence/restore-drill-2026-11-27.md`).
 
 **Residual risks:** see `docs/operations.md` section 9.
