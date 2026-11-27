@@ -36,7 +36,4 @@ Living document. Update the status column as work lands.
 | T30 | Data loss, corruption or a bad release | Documented backup, restore verification, rollback and rotation procedures | `docs/operations.md` | Restore drill performed 2026-11-27: audit chain and head hash identical after restore, evidence decrypted, smoke test 21/21 (`docs/evidence/restore-drill-2026-11-27.md`) | Implemented, rehearsed |
 | T31 | Spoofed client address in logs or throttles | `X-Real-IP` trusted only from the configured proxy network; proxy overwrites the header | `audit/services.py`, `deploy/nginx/proxy.conf` | `test_forwarded_address_*`, `test_proxy_overwrites_forwarded_headers...` | Implemented, tested |
 | T32 | Cross-tenant read or write through any case endpoint (dynamic confirmation of T1 and T3 on the running stack) | Default-deny scoping, 404 for out-of-scope objects | `cases/access.py` | `scripts/tenant_probe.py`: 49/49 checks in both directions, including existence-oracle check (`docs/evidence/dast-2026-11-27.md`); unit tests in `tests/test_tenant_isolation.py` | Implemented, tested dynamically |
-<<<<<<< Updated upstream
-=======
 | T33 | Silent cross-tenant read if scoping regresses (detection depends on prevention) | Reads are audited; an independent invariant check blocks and raises `access.anomaly` | `cases/views.py`, `audit/actions.py` | `tests/test_case_view_audit.py` | Implemented, tested |
->>>>>>> Stashed changes
