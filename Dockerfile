@@ -22,6 +22,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH" \
     EVIDENCE_ROOT=/data/evidence
+# Apply Debian security fixes released since the base image was built (e.g. CVE-2025-6020 in libpam).
+# Trade-off: builds are not bit-for-bit reproducible over time; the Trivy scan in CI is the check.
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
+
 
 # Unprivileged system user with no login shell. Only /data is writable by it.
 RUN groupadd --system --gid 10001 casevault \
