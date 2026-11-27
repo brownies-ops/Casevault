@@ -1,0 +1,7 @@
+﻿# TEST ONLY: lets a ZAP container on the Compose network reach the stack as https://proxy:8443.
+# Not used in normal runs; commit it so the scan is reproducible.
+services:
+  web:
+    environment:
+      DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,proxy"
+      DJANGO_CSRF_TRUSTED_ORIGINS: "https://localhost:8443,https://proxy:8443"

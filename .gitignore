@@ -14,3 +14,4 @@ secrets/
 deploy/certs/*
 !deploy/certs/.gitkeep
 backups/
+zap-reports/
