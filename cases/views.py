@@ -27,14 +27,33 @@ from . import reports as report_service
 from .models import Case
 
 
+def _scope_invariant_holds(user, case):
+    """
+    Independent re-check of the scoping rule, deliberately NOT built on cases_for_user(). If the central scoping
+    code is ever broken, this second, simpler check still stops a client or analyst reading a case that is not
+    theirs, and the anomaly event below makes the failure visible (finding F-017).
+    """
+    if user.role == Role.CLIENT:
+        return user.organisation_id is not None and case.organisation_id == user.organisation_id
+    if user.role == Role.ANALYST:
+        return case.owner_id == user.pk
+    return True  # managers see all cases; auditors never reach case views (no scope)
+
+
 def _scoped_case(request, pk):
     """Scoped fetch. A miss is logged as a security event (possible IDOR probing), then 404."""
     try:
-        return get_case_for_user(request.user, pk)
+        case = get_case_for_user(request.user, pk)
     except Http404:
         record(Action.ACCESS_DENIED, request=request, actor=request.user,
                detail={"resource": "case", "id": str(pk)})
         raise
+    if not _scope_invariant_holds(request.user, case):
+        # Should be impossible. If it happens, scoping is broken: fail closed and raise a distinct alarm.
+        record(Action.ACCESS_ANOMALY, request=request, actor=request.user,
+               detail={"resource": "case", "id": str(pk), "reason": "scope_invariant_violated"})
+        raise Http404
+    return case
 
 
 def _back(case):
@@ -76,6 +95,8 @@ def case_list(request):
 def case_detail(request, pk):
     case = _scoped_case(request, pk)
     user = request.user
+    # Reading is audited (who, which case, when). No case content is ever written to the audit log.
+    record(Action.CASE_VIEWED, request=request, actor=user, target=case)
     show_notes = can_view_notes(user)
     contribute = can_contribute(user, case) and case.status != Case.Status.CLOSED
     manage = can_manage_case(user)

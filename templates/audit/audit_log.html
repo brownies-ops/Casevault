@@ -6,6 +6,7 @@
   <p>Failed logins: <strong>{{ summary.failed_logins }}</strong> |
      Blocked logins: <strong>{{ summary.blocked_logins }}</strong> |
      Access denied: <strong>{{ summary.access_denied }}</strong> |
+     Access anomalies: <strong>{{ summary.access_anomalies }}</strong> |
      Uploads rejected: <strong>{{ summary.uploads_rejected }}</strong> |
      Integrity failures: <strong>{{ summary.integrity_failures }}</strong></p>
   <form method="post" action="{% url 'audit-verify' %}">{% csrf_token %}
