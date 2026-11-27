@@ -20,4 +20,5 @@ class SecurityHeadersMiddleware:
         response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
         response.headers.setdefault("Cache-Control", "no-store")  # pages hold incident data: never cache
+        response.headers.setdefault("Cross-Origin-Embedder-Policy", "require-corp")
         return response

@@ -85,7 +85,8 @@ docker compose exec web python manage.py verify_audit_chain
 ```
 
 Then download one evidence file and one report to prove the restore is usable. **A backup is not trusted until a
-restore has been rehearsed.** (A restore drill has not yet been performed on this prototype.)
+restore has been rehearsed.** A drill was performed on 2026-11-27 and passed; see
+`docs/evidence/restore-drill-2026-11-27.md`.
 
 ## 4. Rollback
 
@@ -159,5 +160,6 @@ for that decision.
 - **CSP allows inline styles** because the templates use them; moving styles to a served stylesheet would remove that.
 - **Base images are pinned by tag, not digest;** the Trivy scanner image is unpinned (finding F-019).
 - **On Docker Desktop the client address seen by the proxy is the VM gateway,** so audit IPs are not meaningful in this local demo; on a Linux host with direct port publishing they are.
-- **The restore drill and evidence re-encryption after key rotation are not implemented/performed.**
+- **Evidence re-encryption after key rotation is not implemented.** The restore drill covered one host and one dataset only (see its limitations).
+- **The dev certificate key is world-readable** so the unprivileged proxy can load it. Production should use a CA certificate with a root-owned key and matching group, or a secret store.
 - **No antivirus scanning of uploads** (see ADR 0004), and **reading a case is not audited** (finding F-017).
