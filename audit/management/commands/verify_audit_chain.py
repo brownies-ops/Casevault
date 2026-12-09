@@ -4,7 +4,7 @@ from audit.services import verify_chain
 
 
 class Command(BaseCommand):
-    help = "Verify the audit log hash chain and print the head hash (record it somewhere external)."
+    help = "Verify the audit log hash chain and print the head hash record the hash externally."
 
     def handle(self, *args, **options):
         status = verify_chain()

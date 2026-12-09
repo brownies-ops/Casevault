@@ -1,5 +1,5 @@
 """
-Tests added after the first coverage review (docs/findings-register.md, F-002 to F-007).
+Tests added after the first coverage review.
 Each group targets security-relevant lines that the first scan showed were never executed.
 """
 from io import StringIO
@@ -25,7 +25,7 @@ from cases.models import Case, Evidence, RemediationAction
 GOOD = "x" * 14
 
 
-# ---------- F-006: default-deny branches of the authorisation layer ----------
+# ---------- default-deny branches of the authorisation layer ----------
 def test_anonymous_and_inactive_callers_get_nothing(world):
     world.client_a.is_active = False  # in memory only
     for user in (AnonymousUser(), world.client_a):
@@ -58,7 +58,7 @@ def test_other_tenants_and_auditors_never_see_approved_reports_notes_or_evidence
     assert not access.can_view_notes(world.client_a)
 
 
-# ---------- F-004: remediation endpoints ----------
+# ---------- remediation endpoints ----------
 def _item(world):
     return RemediationAction.objects.create(case=world.case_a, title="t", created_by=world.analyst1)
 
@@ -111,7 +111,7 @@ def test_multiline_remediation_description_is_indented_in_reports(world):
     assert "   step one\n   step two" in report_service.build_report(world.case_a)
 
 
-# ---------- F-005: evidence integrity and size defences ----------
+# ---------- evidence integrity and size defences ----------
 def _seed_evidence(world):
     uploader = Client()
     uploader.force_login(world.manager)
@@ -148,7 +148,7 @@ def test_empty_content_is_rejected_even_if_the_form_check_is_bypassed(world):
     assert exc.value.code == "empty"
 
 
-# ---------- F-003 / F-002 / F-007: audit tooling ----------
+# ---------- audit tooling ----------
 def test_audit_events_are_read_only_even_for_superusers_in_django_admin(client, db):
     root = User.objects.create_superuser("root", password=GOOD)
     event = record(Action.LOGIN_SUCCESS)

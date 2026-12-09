@@ -15,7 +15,7 @@ class AuditQuerySet(models.QuerySet):
 
 class AuditEvent(models.Model):
     """
-    Append-only, hash-chained security event. No foreign keys: removing or renaming a
+    Append-only, hash-chained security event. No foreign keys, removing or renaming a
     user must never touch the audit trail, so actor identity is a snapshot.
     NEVER put passwords, tokens, session keys or evidence content in `detail`.
     """

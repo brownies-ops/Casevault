@@ -1,5 +1,4 @@
-# Project-specific rules. Generic scanners cannot know CaseVault's invariants,
-# so these encode them (see docs/assurance-plan.md, "tool limitations").
+# Project-specific rules. Generic scanners dont know about the specific rules of this project
 rules:
   - id: casevault-view-queries-model-directly
     languages: [python]

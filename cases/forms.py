@@ -6,7 +6,7 @@ from .models import Case, Note, RemediationAction
 
 
 class CaseForm(forms.ModelForm):
-    """Client form. Organisation is NOT a field: it is set server-side."""
+    """Client form. Organisation is NOT a field because it is set server-side."""
     class Meta:
         model = Case
         fields = ["title", "description", "category", "severity"]
@@ -18,7 +18,7 @@ class ManagerCaseForm(CaseForm):
 
 
 class ManageCaseForm(forms.ModelForm):
-    """Manager-only: assign an owner and change status."""
+    """Manager-only, assign an owner and change status."""
     S = Case.Status
     ALLOWED_TRANSITIONS = {
         S.OPEN: {S.INVESTIGATING, S.CLOSED},
@@ -65,11 +65,11 @@ class RemediationStatusForm(forms.ModelForm):
 
 
 class EvidenceUploadForm(forms.Form):
-    file = forms.FileField()  # rejects missing and empty files; real checks are in cases/evidence.py
+    file = forms.FileField()  # rejects missing and empty files
 
 
 class CaseFilterForm(forms.Form):
-    """Search/filter input. Every value is validated; nothing is interpolated into SQL."""
+    """Search/filter input. Every value is validated and nothing is interpolated into SQL."""
     q = forms.CharField(required=False, max_length=100, strip=True, label="Search")
     severity = forms.ChoiceField(required=False, choices=[("", "Any severity")] + Case.Severity.choices)
     status = forms.ChoiceField(required=False, choices=[("", "Any status")] + Case.Status.choices)

@@ -1,4 +1,4 @@
-"""Text sanitisation for client-facing reports. Pure Python, no Django imports."""
+"""Text sanitisation for client-facing reports. Just Python, no Django imports."""
 import re
 import unicodedata
 
@@ -11,7 +11,7 @@ _KEY_VALUE = re.compile(r"(?i)\b(password|passwd|pwd|secret|token|api[_-]?key)\b
 def sanitise_text(text, max_len=5000):
     """
     Strip control characters and redact obvious credentials.
-    Redaction is HEURISTIC: it catches common patterns (key=value pairs, PEM private
+    Redaction is heuristic, it catches common patterns (key=value pairs, PEM private
     keys, AWS access key ids) and will miss credentials written in prose.
     """
     text = unicodedata.normalize("NFC", text or "")

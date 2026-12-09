@@ -6,7 +6,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.utils import timezone
 
-from audit.services import client_ip  # noqa: F401  (re-exported for callers)
+from audit.services import client_ip
 
 from .models import LoginFailure
 

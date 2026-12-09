@@ -5,4 +5,4 @@ class AuditConfig(AppConfig):
     name = "audit"
 
     def ready(self):
-        from . import signals  # noqa: F401  (connects auth signal handlers)
+        from . import signals

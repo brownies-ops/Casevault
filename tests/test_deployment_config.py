@@ -1,5 +1,5 @@
 """
-Deployment-related controls that need Django: configuration validation, security headers, trusted
+Deployment-related controls that need Django such as configuration validation, security headers, trusted
 proxies, least-privilege grants, the account bootstrap command, and the admin switch.
 """
 import importlib

@@ -1,7 +1,7 @@
 """
 Evidence handling: validation, encrypted storage, verified retrieval, abuse limits.
 Files are encrypted with Fernet (authenticated encryption from the `cryptography`
-library; no custom crypto). Keys come from the environment; MultiFernet allows rotation.
+library). Keys come from the environment. MultiFernet allows rotation when needed.
 """
 import hashlib
 import os
@@ -84,15 +84,15 @@ def save_evidence(case, user, validated):
         tmp = path.with_suffix(".tmp")
         tmp.write_bytes(_fernet().encrypt(validated.data))
         try:
-            os.chmod(tmp, 0o600)  # best effort (no-op semantics on Windows)
+            os.chmod(tmp, 0o600) 
         except OSError:
             pass
-        os.replace(tmp, path)  # atomic: never a half-written evidence file
+        os.replace(tmp, path)  # never a half-written evidence file
     return item
 
 
 def load_evidence(item):
-    """Decrypt and verify. Fernet authenticates the ciphertext; we also check the recorded SHA-256."""
+    """Decrypt and verify. Fernet authenticates the ciphertext also checks the recorded SHA-256."""
     try:
         token = _path(item).read_bytes()
     except OSError:

@@ -4,11 +4,10 @@ THE central authorisation layer for cases. Default deny.
 Rules:
 1. Views must NEVER query Case/Note/RemediationAction through `.objects` directly.
    Cases come from the helpers below; notes and remediation actions are reached
-   only through an already-scoped case (case.notes, case.remediation_actions).
+   only through an already-scoped case.
 2. Out-of-scope objects return 404, never 403, so existence is not leaked.
 3. Role-based action checks (can_*) are separate from scoping and are enforced
-   server-side on every state-changing request.
-tests/ enforces rule 1 structurally.
+   server-side on every state-changing request. tests/ enforces rule 1 structurally.
 """
 from django.shortcuts import get_object_or_404
 
@@ -22,7 +21,7 @@ def _active(user):
 
 
 def cases_for_user(user):
-    """Return ONLY the cases this user may see. Unknown/unauthenticated -> nothing."""
+    """Return ONLY the cases this user may see. Unknown/unauthenticated should return nothing."""
     if not _active(user):
         return Case.objects.none()
     # is_superuser is deliberately ignored. Access comes from role only.
@@ -52,7 +51,7 @@ def can_create_case(user):
 
 
 def can_view_notes(user):
-    """Investigation notes are internal: analysts and managers only (see ADR 0003)."""
+    """Investigation notes are internal: analysts and managers only."""
     return _active(user) and user.role in (Role.ANALYST, Role.MANAGER)
 
 
@@ -95,5 +94,5 @@ def reports_visible_to(user, case):
 
 
 def can_approve_report(user, report):
-    """Managers only, once, and never their own report (four-eyes principle)."""
+    """Managers only, once, and never their own report."""
     return can_manage_case(user) and report.approved_at is None and report.generated_by_id != user.pk

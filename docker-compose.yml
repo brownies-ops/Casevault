@@ -1,4 +1,4 @@
-# CaseVault local/demo stack. See docs/operations.md and docs/decisions/0006-deployment.md.
+# CaseVault local/demo stack
 #   internet -> proxy (TLS) -> [edge net] -> web (gunicorn) -> [backend net] -> db (PostgreSQL)
 # The edge and backend networks are internal: web and db have no route to the internet.
 name: casevault
@@ -9,8 +9,8 @@ x-app-env: &app-env
   DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1"
   DJANGO_CSRF_TRUSTED_ORIGINS: "https://localhost:8443"
   DJANGO_BEHIND_PROXY: "true"
-  DJANGO_TRUSTED_PROXY_CIDRS: "172.28.10.0/24"   # the edge network: only our proxy lives there
-  DJANGO_HSTS_SECONDS: "300"                      # demo value; production uses 31536000
+  DJANGO_TRUSTED_PROXY_CIDRS: "172.28.10.0/24"   # the edge network: only the proxy lives there
+  DJANGO_HSTS_SECONDS: "300"                      # demo value the production uses 31536000
   DJANGO_SECRET_KEY_FILE: /run/secrets/django_secret_key
   EVIDENCE_ENCRYPTION_KEYS_FILE: /run/secrets/evidence_key
   EVIDENCE_ROOT: /data/evidence
@@ -41,8 +41,7 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  # One-shot job: migrations run as the OWNER role, then the least-privilege grants are applied and verified.
-  # Uses the image built for `web` (run `docker compose build` first).
+  # One-shot job the migrations run as the OWNER role, then the least-privilege grants are applied and verified.
   migrate:
     image: casevault:local
     pull_policy: never
@@ -70,7 +69,7 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  # The application runs as the restricted role: it cannot UPDATE, DELETE or TRUNCATE the audit table.
+  # The application runs as the restricted role hence it cannot UPDATE, DELETE or TRUNCATE the audit table.
   web:
     build:
       context: .
@@ -106,7 +105,7 @@ services:
     pids_limit: 200
     mem_limit: 512m
 
-  # The only published service, bound to localhost for this demo. Runs unprivileged on ports 8080/8443.
+
   proxy:
     image: nginxinc/nginx-unprivileged:stable-alpine
     restart: unless-stopped

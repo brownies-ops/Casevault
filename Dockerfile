@@ -1,6 +1,5 @@
 # syntax=docker/dockerfile:1
-# Base image is pinned by tag. For a production build, pin by digest as well:
-#   docker buildx imagetools inspect python:3.12-slim-bookworm
+
 ARG PYTHON_IMAGE=python:3.12-slim-bookworm
 
 # ---------- build stage: dependencies only (never ships) ----------
@@ -22,8 +21,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH" \
     EVIDENCE_ROOT=/data/evidence
-# Apply Debian security fixes released since the base image was built (e.g. CVE-2025-6020 in libpam).
-# Trade-off: builds are not bit-for-bit reproducible over time; the Trivy scan in CI is the check.
+
 RUN apt-get update \
  && apt-get upgrade -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/*

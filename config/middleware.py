@@ -1,8 +1,5 @@
 class SecurityHeadersMiddleware:
-    """
-    Headers Django does not send by default. A header already set by a view is never overridden
-    (for example the sandbox CSP on evidence downloads).
-    """
+    #This is for headers Django does not send by default. A header already set by a view is never overridden
     # The app serves server-rendered pages with no scripts, images or fonts, so the policy is tight.
     # style-src allows inline styles because the templates use them (a known, documented trade-off).
     CSP = ("default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; "

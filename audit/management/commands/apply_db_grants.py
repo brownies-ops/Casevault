@@ -11,7 +11,7 @@ EXPECTED = {"SELECT": True, "INSERT": True, "UPDATE": False, "DELETE": False, "T
 
 
 class Command(BaseCommand):
-    help = "Apply least-privilege grants for the application database role, then verify them (PostgreSQL only)."
+    help = "Apply least-privilege grants for the application database role, then verify them."
 
     def handle(self, *args, **options):
         if connection.vendor != "postgresql":

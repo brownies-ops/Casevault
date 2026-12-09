@@ -9,7 +9,7 @@ case, and that non-auditors cannot reach the console. A secure result is 404 for
     python scripts/tenant_probe.py --case-a <url-or-uuid> --case-b <url-or-uuid> --user-a client1 --user-b client2
 
 Passwords are prompted for (or read from PROBE_PASSWORD_A / PROBE_PASSWORD_B). Local self-signed certificate
-checking is disabled with --insecure; use it only against your own local stack.
+checking is disabled with --insecure only to be used against your own local stack.
 """
 import argparse
 import getpass
@@ -107,7 +107,7 @@ def main():
         check(f"{user} can log in", s.login(user, pw[user]))
         sessions[user] = s
 
-    # Ownership: the case a user can open (200) is theirs; the other must be hidden.
+    # Ownership: the case a user can open (200) is theirs the other must be hidden.
     owner = {}
     for user, s in sessions.items():
         statuses = {cid: s.request("GET", f"/cases/{cid}/")[0] for cid in ids}

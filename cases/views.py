@@ -29,15 +29,15 @@ from .models import Case
 
 def _scope_invariant_holds(user, case):
     """
-    Independent re-check of the scoping rule, deliberately NOT built on cases_for_user(). If the central scoping
+    Independent re-check of the scoping rule, deliberately not built on cases_for_user(). If the central scoping
     code is ever broken, this second, simpler check still stops a client or analyst reading a case that is not
-    theirs, and the anomaly event below makes the failure visible (finding F-017).
+    theirs, and the anomaly event below makes the failure visible.
     """
     if user.role == Role.CLIENT:
         return user.organisation_id is not None and case.organisation_id == user.organisation_id
     if user.role == Role.ANALYST:
         return case.owner_id == user.pk
-    return True  # managers see all cases; auditors never reach case views (no scope)
+    return True  # managers see all cases and auditors never reach case views (no scope)
 
 
 def _scoped_case(request, pk):
@@ -49,7 +49,7 @@ def _scoped_case(request, pk):
                detail={"resource": "case", "id": str(pk)})
         raise
     if not _scope_invariant_holds(request.user, case):
-        # Should be impossible. If it happens, scoping is broken: fail closed and raise a distinct alarm.
+        # Should be impossible. If it happens, scoping is broken made it fail closed and raise a distinct alarm.
         record(Action.ACCESS_ANOMALY, request=request, actor=request.user,
                detail={"resource": "case", "id": str(pk), "reason": "scope_invariant_violated"})
         raise Http404
@@ -71,12 +71,12 @@ def _closed(request, case):
 def case_list(request):
     user = request.user
     form = CaseFilterForm(request.GET)
-    cases = cases_for_user(user)  # scope FIRST; filters can only narrow what the user may already see
+    cases = cases_for_user(user)  # scope FIRST and filters can only narrow what the user may already see
     params = ""
     if form.is_valid():
         cd = form.cleaned_data
         if cd["q"]:
-            # Title and description only: fields every viewer of the case can already see.
+            # Title and description only, fields every viewer of the case can already see.
             # Internal notes are never searched, so search cannot act as an oracle for them.
             cases = cases.filter(Q(title__icontains=cd["q"]) | Q(description__icontains=cd["q"]))
         for field in ("severity", "status", "category"):
@@ -84,7 +84,7 @@ def case_list(request):
                 cases = cases.filter(**{field: cd[field]})
         params = urlencode({k: v for k, v in cd.items() if v})
     else:
-        cases = cases.none()  # invalid filter input: show nothing rather than guess
+        cases = cases.none()  # invalid filter input shows nothing rather than guess
     page_obj = Paginator(cases.select_related("organisation", "owner"), settings.LISTING_PAGE_SIZE).get_page(
         request.GET.get("page"))
     return render(request, "cases/case_list.html", {
@@ -132,7 +132,7 @@ def case_create(request):
     if request.method == "POST" and form.is_valid():
         case = form.save(commit=False)
         if user.role == Role.CLIENT:
-            case.organisation = user.organisation  # never trust client-supplied org
+            case.organisation = user.organisation
         case.created_by = user
         case.save()
         record(Action.CASE_CREATED, request=request, actor=user, target=case,
@@ -212,7 +212,7 @@ def remediation_status(request, pk, rid):
     case = _scoped_case(request, pk)
     if not can_contribute(request.user, case):
         raise PermissionDenied
-    # Fetched THROUGH the scoped case: an id belonging to another case is a 404.
+    # Fetched THROUGH the scoped case meaning an id belonging to another case is a 404.
     item = get_object_or_404(case.remediation_actions, pk=rid)
     if _closed(request, case):
         return _back(case)
@@ -249,7 +249,7 @@ def evidence_upload(request, pk):
         validated = evidence_service.validate_upload(form.cleaned_data["file"], case)
         item = evidence_service.save_evidence(case, user, validated)
     except evidence_service.EvidenceRejected as exc:
-        # Neither the filename nor the content is logged: only the reason and safe metadata.
+        # Neither the filename nor the content is logged and only the reason and safe metadata is.
         record(Action.EVIDENCE_REJECTED, request=request, actor=user, target=case,
                detail={"reason": exc.code, **exc.detail})
         messages.error(request, exc.user_message)
@@ -266,7 +266,7 @@ def evidence_download(request, pk, eid):
     case = _scoped_case(request, pk)
     if not can_access_evidence(request.user, case):
         raise PermissionDenied
-    # Fetched THROUGH the scoped case: an evidence id from another case is a 404.
+    # Fetched THROUGH the scoped case meaning an evidence id from another case is a 404.
     item = get_object_or_404(case.evidence_items, pk=eid)
     try:
         data = evidence_service.load_evidence(item)
@@ -285,7 +285,7 @@ def evidence_download(request, pk, eid):
 
 
 def _report_or_404(request, case, rid):
-    # Fetched through the visibility helper: a draft a client may not see is a 404, not a 403.
+    # Fetched through the visibility helper meaning a draft a client may not see is a 404, not a 403.
     return get_object_or_404(reports_visible_to(request.user, case), pk=rid)
 
 

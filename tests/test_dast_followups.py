@@ -1,4 +1,4 @@
-"""Regression tests for items raised by the ZAP baseline scan (docs/evidence/dast-2026-11-27.md)."""
+"""Regression tests for items raised by the ZAP baseline scan."""
 
 PAYLOAD = '"><script>alert(1)</script>'
 

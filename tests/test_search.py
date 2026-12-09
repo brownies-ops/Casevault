@@ -1,4 +1,4 @@
-"""Search and filter: scoping, oracle resistance, input handling."""
+"""Search and filter, scoping, oracle resistance, input handling."""
 import pytest
 from django.urls import reverse
 

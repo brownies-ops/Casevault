@@ -2,7 +2,7 @@
 Least-privilege database grants for the application role.
 
 The application connects as a role that can read and write ordinary tables but can only SELECT and INSERT
-on the audit table: no UPDATE, DELETE or TRUNCATE. A compromised application (or SQL injection) therefore
+on the audit table not allolwing UPDATE, DELETE or TRUNCATE. A compromised application (or SQL injection) therefore
 cannot rewrite or erase audit history. Migrations run under a separate owner role.
 """
 from .models import AuditEvent

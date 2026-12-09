@@ -1,5 +1,5 @@
 <#
-  Post-deployment smoke test through the public edge (uses curl.exe, built into Windows 10/11).
+  Post-deployment test through the public edge only works on windows 10+.
       .\scripts\smoke_test.ps1
 #>
 $base = "https://localhost:8443"
@@ -55,7 +55,7 @@ $code = Native-Text { curl.exe -sk -o NUL -w "%{http_code}" --max-time 30 -X POS
 Remove-Item $big -Force
 Check "oversized body is rejected (413)" ($code -eq "413")
 
-# Run last: deliberately trips the edge rate limit on /login/.
+# Runs last it deliberately trips the edge rate limit on /login/.
 $codes = 1..25 | ForEach-Object { Native-Text { curl.exe -sk -o NUL -w "%{http_code}" -X POST "$base/login/" } }
 Check "edge rate limit returns 429 on rapid login attempts" ($codes -contains "429")
 

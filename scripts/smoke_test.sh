@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Post-deployment smoke test through the public edge. Used by CI and by Linux/macOS developers.
+# Post-deployment test through the public edge. Used by CI and by Linux/macOS developers.
 #   bash scripts/smoke_test.sh [https-base] [http-base]
 set -u
 base="${1:-https://localhost:8443}"
@@ -55,7 +55,7 @@ fi
 # Oversized upload is refused at the edge, before Django sees it.
 expect "oversized body is rejected (413)" eq "$(head -c 12582912 /dev/zero | curl -sk -o /dev/null -w '%{http_code}' --max-time 30 -X POST --data-binary @- "$base/login/")" "413"
 
-# Run last: this deliberately trips the edge rate limit on /login/.
+# Runs last as this deliberately trips the edge rate limit on /login/.
 codes="$(for _ in $(seq 1 25); do curl -sk -o /dev/null -w '%{http_code}\n' -X POST "$base/login/"; done)"
 expect "edge rate limit returns 429 on rapid login attempts" contains "$codes" "429"
 

@@ -1,6 +1,6 @@
 """
-Configuration helpers. Importable without Django settings, so they are unit-testable.
-The application REFUSES TO START on unsafe configuration (fail closed) rather than limping on.
+Configuration helpers.
+The application REFUSES TO START on unsafe configuration (fail closed) rather than continuing
 """
 import ipaddress
 import os
@@ -34,8 +34,8 @@ def env_list(name, default=""):
 
 def get_secret(name, default=None):
     """
-    Read a secret. NAME_FILE (a path such as /run/secrets/NAME, as mounted by Docker secrets) wins over
-    NAME itself. File-based secrets do not appear in `docker inspect` or in the process environment.
+    Read a secret. NAME_FILE wins over NAME itself. 
+    File-based secrets do not appear in `docker inspect` or in the process environment.
     """
     file_var = os.environ.get(f"{name}_FILE")
     if file_var:

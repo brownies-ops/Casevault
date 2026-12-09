@@ -1,4 +1,4 @@
-"""Sanitised reports: content rules, visibility, four-eyes approval, integrity."""
+"""Sanitised reports which contain content rules, visibility, four-eyes approval, integrity."""
 from pathlib import Path
 
 import pytest

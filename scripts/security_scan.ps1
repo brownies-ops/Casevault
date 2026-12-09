@@ -1,14 +1,3 @@
-<#
-  Runs CaseVault's automated assurance tools and saves the RAW output under
-  docs/evidence/scans/<timestamp>/ together with the exact commit it describes.
-
-  Raw output is evidence, not a conclusion. Triage every finding in
-  docs/findings-register.md (true/false positive, severity, fix, retest).
-
-  Run from the project root with the virtual environment active, ideally with a
-  CLEAN working tree so the evidence matches a real commit:
-      .\scripts\security_scan.ps1
-#>
 $ErrorActionPreference = "Continue"
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $out = Join-Path "docs/evidence/scans" $stamp

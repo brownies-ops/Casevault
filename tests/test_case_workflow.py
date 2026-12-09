@@ -1,4 +1,4 @@
-"""Notes, remediation, assignment, status: authorisation, integrity, escaping, auditing."""
+"""Notes, remediation, assignment, status authorisation, integrity, escaping, auditing."""
 import json
 from pathlib import Path
 
@@ -164,7 +164,7 @@ def test_remediation_status_update_is_audited(client, world):
 
 
 def test_remediation_id_from_another_case_is_404(client, world):
-    """Object-level check: a valid remediation id used under the wrong case must not work."""
+    """Object-level check, a valid remediation id used under the wrong case must not work."""
     foreign = RemediationAction.objects.create(case=world.case_b, title="b-only", created_by=world.analyst2)
     login(client, world.manager)  # manager can see both cases
     assert post(client, "remediation-status", world.case_a, {"status": "done"}, foreign.pk).status_code == 404

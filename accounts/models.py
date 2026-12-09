@@ -21,7 +21,7 @@ class Role(models.TextChoices):
 
 
 class User(AbstractUser):
-    # Default is the LEAST privileged role (fail safe).
+    # Default is the LEAST privileged role as a fail safe.
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.CLIENT)
     organisation = models.ForeignKey(
         Organisation, on_delete=models.PROTECT, null=True, blank=True, related_name="users"
@@ -36,7 +36,7 @@ class LoginFailure(models.Model):
     """
     One failed sign-in attempt, used only for throttling.
     The username is stored as a keyed hash, never raw: people sometimes type their
-    password into the username box, and we must not persist that.
+    password into the username box.
     """
     ip_address = models.GenericIPAddressField(null=True, blank=True, db_index=True)
     username_hash = models.CharField(max_length=64, db_index=True)

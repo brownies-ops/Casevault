@@ -1,4 +1,4 @@
-"""CaseVault settings. Secure by default: anything weaker is opt-in via env."""
+"""casevault settings. Secure by default: anything weaker is opt-in via env."""
 import os
 from pathlib import Path
 
@@ -12,7 +12,7 @@ load_dotenv(BASE_DIR / ".env")
 
 # --- Secrets / core -------------------------------------------------------
 DEBUG = env_bool("DJANGO_DEBUG", False)  # default OFF: no stack traces to users
-# Placeholders and short keys are rejected at startup (fail closed). Docker secrets work via *_FILE.
+# Placeholders and short keys are rejected at startup (failing closed). Docker secrets work via *_FILE.
 SECRET_KEY = validate_secret_key(get_secret("DJANGO_SECRET_KEY"))
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
@@ -75,7 +75,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # --- Authentication -------------------------------------------------------
 AUTH_USER_MODEL = "accounts.User"
 PASSWORD_HASHERS = [
-    "django.contrib.auth.hashers.Argon2PasswordHasher",  # primary: Argon2id
+    "django.contrib.auth.hashers.Argon2PasswordHasher",  # primary is Argon2id
     "django.contrib.auth.hashers.PBKDF2PasswordHasher",  # only to verify legacy hashes
 ]
 AUTH_PASSWORD_VALIDATORS = [
@@ -84,7 +84,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
-# Login abuse controls (see docs/decisions/0002-login-throttling.md)
+# Login abuse controls
 LOGIN_THROTTLE = {
     "WINDOW_SECONDS": 15 * 60,
     "MAX_PER_IP_AND_USERNAME": 5,   # slows password guessing against one account from one place
@@ -116,14 +116,14 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
 
-# --- Reverse proxy (docs/decisions/0006-deployment.md) --------------------
-# Only believe X-Forwarded-Proto / X-Real-IP when the app sits behind OUR proxy. Anyone can send these headers.
+# --- Reverse proxy --------------------
+# Only believe X-Forwarded-Proto / X-Real-IP when the app sits behind my proxy. Anyone can send these headers.
 BEHIND_PROXY = env_bool("DJANGO_BEHIND_PROXY", False)
 if BEHIND_PROXY:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 TRUSTED_PROXY_CIDRS = parse_cidrs(env_list("DJANGO_TRUSTED_PROXY_CIDRS"))
 
-# --- Evidence storage (docs/decisions/0004-evidence-handling.md) --------------
+# --- Evidence storage  --------------
 # Outside static/templates and never served by the web server.
 EVIDENCE_ROOT = Path(os.environ.get("EVIDENCE_ROOT", BASE_DIR / "evidence_store"))
 EVIDENCE_MAX_BYTES = 10 * 1024 * 1024
@@ -131,7 +131,7 @@ EVIDENCE_MAX_FILES_PER_CASE = 25
 # Comma-separated Fernet keys. The FIRST encrypts; ALL can decrypt (rotation: prepend a new key).
 # Validated at startup so a malformed key fails immediately, not on the first upload.
 EVIDENCE_ENCRYPTION_KEYS = parse_fernet_keys((get_secret("EVIDENCE_ENCRYPTION_KEYS") or "").split(","))
-UPLOAD_RATE = {"MAX_ATTEMPTS": 30, "WINDOW_SECONDS": 3600}  # per user, successful + rejected
+UPLOAD_RATE = {"MAX_ATTEMPTS": 30, "WINDOW_SECONDS": 3600}  # per user, successful andor rejected
 FILE_UPLOAD_PERMISSIONS = 0o600
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o700
 REPORT_MAX_PER_CASE = 20

@@ -1,4 +1,4 @@
-"""Finding F-017: reading a case is audited, and a broken scope is detected and blocked."""
+"""reading a case is audited, and a broken scope is detected and blocked."""
 import json
 
 from django.urls import reverse
@@ -32,7 +32,7 @@ def test_a_denied_probe_is_not_recorded_as_a_view(client, world):
 
 
 def test_broken_tenant_scoping_is_blocked_and_raises_an_anomaly(client, world, monkeypatch):
-    """Simulates the mutation from the assurance experiment: the scoped fetch returns another tenant's case."""
+    """Simulates the mutation from the assurance experiment meaning the scoped fetch returns another tenant's case."""
     monkeypatch.setattr("cases.views.get_case_for_user", lambda user, pk: world.case_b)
     _login(client, world.client_a)
     resp = client.get(reverse("case-detail", args=[world.case_b.pk]))

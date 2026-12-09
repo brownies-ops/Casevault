@@ -9,8 +9,8 @@ make_secret() {  # name, generator command
   local path="$dir/$1"
   if [ -e "$path" ]; then echo "kept     $1 (already exists)"; return; fi
   eval "$2" > "$path"
-  # Compose file-secrets keep host permissions; the unprivileged container user must be able to read them.
-  # Acceptable for a demo/CI. Production should use an orchestrator's secret store (docs/operations.md).
+  # Compose file-secrets keep host permissions and the unprivileged container user must be able to read them.
+  # Production should use an orchestrator's secret store.
   chmod 0644 "$path"
   echo "created  $1"
 }

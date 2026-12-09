@@ -1,6 +1,6 @@
 <#
   Creates a self-signed TLS certificate for https://localhost:8443 using OpenSSL inside a throwaway
-  container (so OpenSSL need not be installed on Windows). For local demos only.
+  container (so OpenSSL need not be installed on Windows)
       .\scripts\make_dev_cert.ps1
 #>
 $ErrorActionPreference = "Stop"

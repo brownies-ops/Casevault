@@ -17,6 +17,6 @@ urlpatterns = [
 ]
 
 # The Django admin bypasses application authorisation and audit events, so it is only routed when
-# explicitly enabled (default: DEBUG only). Production sets DJANGO_ENABLE_ADMIN=false.
+# explicitly enabled (default is DEBUG only). Production sets DJANGO_ENABLE_ADMIN=false.
 if settings.ENABLE_DJANGO_ADMIN:
     urlpatterns.insert(0, path("admin/", admin.site.urls))

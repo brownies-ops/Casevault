@@ -61,8 +61,8 @@ def _serialise_appends():
     """
     Make concurrent appenders queue up so the hash chain cannot fork. On PostgreSQL this takes a
     transaction-scoped advisory lock. It is used instead of SELECT ... FOR UPDATE because PostgreSQL requires
-    UPDATE privilege for FOR UPDATE, and the application role is deliberately denied UPDATE on the audit table
-    (audit/grants.py). SQLite (development and tests) serialises writers itself.
+    UPDATE privilege for FOR UPDATE, and the application role is deliberately denied UPDATE on the audit table.
+    SQLite (development and tests) serialises writers itself.
     """
     if connection.vendor == "postgresql":
         with connection.cursor() as cursor:

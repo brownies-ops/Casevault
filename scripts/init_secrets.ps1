@@ -1,6 +1,6 @@
 <#
   Creates ./secrets with random values for the Docker stack. Never overwrites an existing file.
-  Nothing is printed: secrets go straight to files (git-ignored).
+  Nothing is printed: secrets go straight to files which are git-ignored.
       .\scripts\init_secrets.ps1
 #>
 $ErrorActionPreference = "Stop"
@@ -23,7 +23,7 @@ function Write-SecretIfMissing([string]$Name, [string]$Value) {
 }
 
 Write-SecretIfMissing "django_secret_key.txt" (New-UrlSafeSecret 48)
-Write-SecretIfMissing "evidence_key.txt"      (New-UrlSafeSecret 32)   # 32 random bytes, url-safe base64: a valid Fernet key
+Write-SecretIfMissing "evidence_key.txt"      (New-UrlSafeSecret 32)   # 32 random bytes, url-safe base64 a valid Fernet key
 Write-SecretIfMissing "db_owner_password.txt" ((New-UrlSafeSecret 24).TrimEnd('='))
 Write-SecretIfMissing "db_app_password.txt"   ((New-UrlSafeSecret 24).TrimEnd('='))
 Write-Host "Done. Back up evidence_key.txt SEPARATELY from any data backup (see docs/operations.md)."

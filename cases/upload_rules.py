@@ -1,9 +1,9 @@
-"""Pure upload rules: no Django imports, so they can be unit-tested in isolation."""
+"""Just upload rules, no Django imports, so they can be tested in isolation."""
 import json
 import os
 import unicodedata
 
-# Allowlist (never a denylist). Archives are excluded on purpose (zip bombs, nested content).
+# Allowlist, archives are excluded on purpose (zip bombs, nested content).
 ALLOWED_TYPES = {
     ".txt": "text/plain",
     ".log": "text/plain",
@@ -39,7 +39,7 @@ def extension_of(name):
 
 
 def content_matches_extension(ext, data):
-    """Magic-byte check for binary types; strict UTF-8 (and JSON syntax) for text types."""
+    """Magic-byte check for binary types and strict UTF-8 (and JSON syntax) for text types."""
     if ext in SIGNATURES:
         return any(data.startswith(sig) for sig in SIGNATURES[ext])
     if ext in TEXT_EXTENSIONS:

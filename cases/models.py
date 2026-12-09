@@ -24,8 +24,8 @@ class Case(models.Model):
         REMEDIATION = "remediation", "Remediation"
         CLOSED = "closed", "Closed"
 
-    # UUID keys make identifiers non-sequential. This is defence in depth only:
-    # the real protection against IDOR is scoping in cases/access.py.
+    # UUID keys make identifiers non-sequential. This is defence in depth only
+    # the real protection against IDOR is scoping.
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     organisation = models.ForeignKey("accounts.Organisation", on_delete=models.PROTECT, related_name="cases")
     title = models.CharField(max_length=200)
@@ -48,7 +48,7 @@ class Case(models.Model):
 
 
 class Note(models.Model):
-    """Internal investigation note. Append-only by design: there is no edit or delete view."""
+    """Internal investigation note. Append-only by design, there is no edit or delete view."""
     case = models.ForeignKey(Case, on_delete=models.PROTECT, related_name="notes")
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="notes")
     body = models.TextField(max_length=5000)
@@ -79,7 +79,7 @@ class RemediationAction(models.Model):
 class Evidence(models.Model):
     """
     Metadata for an encrypted evidence file. The file lives outside the web root, under a
-    server-generated name; its path is derived from ids, never stored from user input.
+    server-generated name and its path is derived from ids, never stored from user input.
     """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     case = models.ForeignKey(Case, on_delete=models.PROTECT, related_name="evidence_items")
@@ -95,7 +95,7 @@ class Evidence(models.Model):
 
 
 class Report(models.Model):
-    """Immutable text snapshot. Clients only ever see APPROVED reports; approver must differ from generator."""
+    """Immutable text snapshot. Clients only ever see APPROVED reports and approver must differ from generator."""
     case = models.ForeignKey(Case, on_delete=models.PROTECT, related_name="reports")
     generated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     content = models.TextField()

@@ -1,6 +1,6 @@
 """
 Static checks that the deployment hardening cannot silently regress.
-Pure file reads: no Django, no database, no network.
+Pure file reads with no Django, no database, no network.
 """
 import re
 from pathlib import Path

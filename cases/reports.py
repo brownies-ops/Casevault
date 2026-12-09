@@ -1,4 +1,4 @@
-"""Report generation. A report is an immutable text SNAPSHOT: what is approved is exactly what clients see."""
+"""Report generation. A report is an immutable text SNAPSHOT, what is approved is exactly what clients see."""
 import hashlib
 
 from django.utils import timezone

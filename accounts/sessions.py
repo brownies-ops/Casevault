@@ -5,9 +5,8 @@ from django.utils import timezone
 
 def revoke_sessions(user):
     """
-    Delete every live session belonging to `user`. Returns how many were removed.
-    Scans live sessions (O(n)): fine at prototype scale. A production system would
-    store the user id on the session row (custom session model) to make this a single query.
+    Delete every live session belonging to `user`. Returns how many were removed. Scans live sessions.
+    A production system would store the user id on the session row (custom session model) to make this a single query.
     """
     keys = [
         s.session_key
