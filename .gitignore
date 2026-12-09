@@ -1,0 +1,17 @@
+.venv*/
+venv/
+__pycache__/
+*.pyc
+.env
+db.sqlite3
+evidence_store/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+sbom.json
+secrets/
+deploy/certs/*
+!deploy/certs/.gitkeep
+backups/
+zap-reports/

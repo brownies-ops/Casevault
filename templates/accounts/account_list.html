@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Accounts</h1>
+<p><small>Every action here requires a reason and is written to the audit log.</small></p>
+<table>
+  <tr><th>User</th><th>Role</th><th>Organisation</th><th>Status</th><th>Last login</th><th>Actions</th></tr>
+  {% for u in users %}
+  <tr>
+    <td>{{ u.username }}</td><td>{{ u.get_role_display }}</td><td>{{ u.organisation|default:"-" }}</td>
+    <td>{% if u.is_active %}Active{% else %}Disabled{% endif %}</td>
+    <td>{{ u.last_login|date:"Y-m-d H:i"|default:"never" }}</td>
+    <td>
+      {% if u.pk != user.pk %}
+        {% if u.is_active %}
+        <form method="post" action="{% url 'account-disable' u.pk %}">{% csrf_token %}
+          <input name="reason" placeholder="Reason" maxlength="200" required><button type="submit">Disable</button>
+        </form>
+        <form method="post" action="{% url 'account-force-logout' u.pk %}">{% csrf_token %}
+          <input name="reason" placeholder="Reason" maxlength="200" required><button type="submit">Force logout</button>
+        </form>
+        {% else %}
+        <form method="post" action="{% url 'account-enable' u.pk %}">{% csrf_token %}
+          <input name="reason" placeholder="Reason" maxlength="200" required><button type="submit">Enable</button>
+        </form>
+        {% endif %}
+      {% else %}<em>(you)</em>{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

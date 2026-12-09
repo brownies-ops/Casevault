@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Audit log</h1>
+<section>
+  <h2>Last 24 hours</h2>
+  <p>Failed logins: <strong>{{ summary.failed_logins }}</strong> |
+     Blocked logins: <strong>{{ summary.blocked_logins }}</strong> |
+     Access denied: <strong>{{ summary.access_denied }}</strong> |
+     Access anomalies: <strong>{{ summary.access_anomalies }}</strong> |
+     Uploads rejected: <strong>{{ summary.uploads_rejected }}</strong> |
+     Integrity failures: <strong>{{ summary.integrity_failures }}</strong></p>
+  <form method="post" action="{% url 'audit-verify' %}">{% csrf_token %}
+    {{ total }} events recorded. <button type="submit">Verify integrity now</button>
+  </form>
+</section>
+<section>
+  <form method="get">{{ form.as_p }}<button type="submit">Filter</button> <a href="{% url 'audit-log' %}">Clear</a></form>
+  {% if form.errors %}<div class="msg error">Filter not applied: please check the values entered.</div>{% endif %}
+  <table>
+    <tr><th>Time (UTC)</th><th>Action</th><th>Actor</th><th>Target</th><th>IP</th><th>Detail</th></tr>
+    {% for e in page_obj %}
+    <tr>
+      <td>{{ e.timestamp|date:"Y-m-d H:i:s" }}</td><td>{{ e.action }}</td>
+      <td>{{ e.actor_username|default:"-" }}</td><td>{{ e.target_type }} {{ e.target_id|slice:":8" }}</td>
+      <td>{{ e.ip_address|default:"-" }}</td><td><small>{{ e.detail }}</small></td>
+    </tr>
+    {% empty %}<tr><td colspan="6">No events.</td></tr>{% endfor %}
+  </table>
+  {% if page_obj.paginator.num_pages > 1 %}
+  <p>
+    {% if page_obj.has_previous %}<a href="?{{ params }}&page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+    {% if page_obj.has_next %}<a href="?{{ params }}&page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+  </p>
+  {% endif %}
+</section>
+{% endblock %}
